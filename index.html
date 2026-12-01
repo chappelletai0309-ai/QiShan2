@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>《祁山 Ⅱ：孤·臣》主持人全功能帶本控場系統</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ==================== 頂部常駐主持控場列 ==================== -->
+  <header class="top-bar">
+    <div class="brand-area">
+      <div class="brand-seal">祁貳</div>
+      <div class="brand-title">
+        <h1>《祁山 Ⅱ：孤·臣》主持人帶本系統</h1>
+        <p>三國新語系列 · 歷史陣營機制本 · DM 實戰控場與自動結算平台</p>
+      </div>
+    </div>
+
+    <!-- 頂部常駐 BGM 音樂播放器（支援點擊劇本內黃色標籤即點即播） -->
+    <div class="bgm-bar" id="bgmBar" title="點擊下方流程中的黃色BGM標籤即可直接播放對應曲目">
+      <audio id="bgmAudio" preload="metadata" loop></audio>
+      <button id="bgmPlayBtn" class="bgm-ctrl-btn" onclick="toggleBgmPlay()" title="播放 / 暫停當前 BGM">▶ 播放</button>
+      <button class="bgm-ctrl-btn" onclick="restartBgm()" title="從頭開始播放當前曲目">⏮</button>
+      <select id="bgmSelect" class="bgm-select" onchange="selectAndPlayBgm(this.value)"></select>
+      <input type="range" id="bgmSeek" class="bgm-seek" min="0" max="100" value="0" step="0.1" oninput="seekBgm(this.value)" title="拖曳調整播放進度" />
+      <span id="bgmTime" class="bgm-time">00:00 / 00:00</span>
+      <button id="bgmLoopBtn" class="bgm-ctrl-btn active" onclick="toggleBgmLoop()" title="單曲循環開關">🔁</button>
+      <span class="bgm-vol-wrap" title="調整 BGM 音量">
+        🔊
+        <input type="range" id="bgmVolume" class="bgm-vol" min="0" max="1" step="0.02" value="0.8" oninput="setBgmVolume(this.value)" />
+      </span>
+    </div>
+
+    <!-- 快捷控場工具按鈕 -->
+    <div class="top-tools">
+      <button id="sidebarToggleBtn" class="tool-btn active" onclick="toggleSidebar()" title="收合或展開左側流程導航欄，騰出更多空間給白板">☰ 導航欄</button>
+      <button id="shareScoreboardBtn" class="tool-btn primary-btn" onclick="toggleShareModal(true)" title="開啟房間碼與 QR Code，讓玩家用手機即時觀看同步計分板">📱 玩家手機同步 <span id="cloudRoomChip" style="font-weight:800;margin-left:2px;"></span></button>
+      <!-- 頂部一鍵切換玩家計分板幕次按鈕組 -->
+      <div class="wb-size-controls" id="topPlayerViewBtns" title="點擊即可立即切換玩家端的計分板幕次">
+        <span style="padding:0.2rem 0.45rem;font-size:0.72rem;color:var(--gold-bright);font-weight:700;background:rgba(212,175,106,0.12);">📺 玩家幕次:</span>
+        <button class="wb-size-btn active" data-pview="act1" onclick="broadcastPlayerViewMode('act1')">🀄一幕</button>
+        <button class="wb-size-btn" data-pview="act2" onclick="broadcastPlayerViewMode('act2')">⚔️二幕</button>
+        <button class="wb-size-btn" data-pview="act3map" onclick="broadcastPlayerViewMode('act3map')">🎁三幕</button>
+        <button class="wb-size-btn" data-pview="act4" onclick="broadcastPlayerViewMode('act4')">🔥四幕</button>
+      </div>
+      <button class="tool-btn" onclick="toggleTimerWidget()">⏳ 沙漏</button>
+      <button class="tool-btn" onclick="toggleDiceWidget()">🎲 戰場骰</button>
+      <button class="tool-btn" onclick="togglePacingModal()">⏱️ 控時指南</button>
+      <button class="tool-btn" onclick="switchTab('tab-generals')">🛡️ 武將</button>
+      <button class="tool-btn" onclick="switchTab('tab-qa')">❓ QA</button>
+      <button id="wbToggleBtn" class="tool-btn active" onclick="toggleWhiteboard()">📋 電子白板</button>
+    </div>
+  </header>
+
+  <!-- ==================== 主體雙欄/三欄佈局 ==================== -->
+  <div id="appLayout" class="app-layout with-whiteboard">
+
+    <!-- 左側流程導航欄 -->
+    <aside class="sidebar">
+      <div class="nav-group-label">帶本全流程導航</div>
+      <button class="nav-btn active" data-tab="tab-overview">
+        <span>🏠 總覽與物料核對</span>
+        <span class="nav-step-badge">準備</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-opening">
+        <span>🎭 一、選角與開場說書</span>
+        <span class="nav-step-badge">序幕</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-act1">
+        <span>🀄 二、第一幕：諸葛壽宴</span>
+        <span class="nav-step-badge">破冰</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-act2">
+        <span>⚔️ 三、第二幕：洮西之戰</span>
+        <span class="nav-step-badge">教學</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-act3">
+        <span>🗺️ 四、第三幕＆互動說書</span>
+        <span class="nav-step-badge">良將</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-act4">
+        <span>🔥 五、第四幕：成都之戰</span>
+        <span class="nav-step-badge">決戰</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-endings">
+        <span>📜 六、十二結局與後記</span>
+        <span class="nav-step-badge">收尾</span>
+      </button>
+
+      <div class="nav-group-label" style="margin-top:0.75rem;">主持速查資料庫</div>
+      <button class="nav-btn" data-tab="tab-generals">
+        <span>🛡️ 30武將＆覺醒圖鑑</span>
+        <span class="nav-step-badge">速查</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-qa">
+        <span>❓ 57題疑難解答＆勘誤</span>
+        <span class="nav-step-badge">QA</span>
+      </button>
+    </aside>
+
+    <!-- ==================== 中央主要內容區 ==================== -->
+    <main class="main-content">
+
+      <!-- ============================================================
+           TAB 0: 總覽與開本物料核對
+           ============================================================ -->
+      <section id="tab-overview" class="tab-section active">
+        <div class="section-header">
+          <div>
+            <h2>🏠 《祁山 Ⅱ：孤·臣》開本總覽與物料核對</h2>
+            <p class="section-subtitle">開本前必看注意事項、座位安排、全流程時間軸與完整物料清點表</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-opening')">進入第一階段：開場選角 ▶</button>
+        </div>
+
+        <!-- 配色圖例說明 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>🎨 帶本網頁文字配色圖例（100% 還原官方手冊規範）</span>
+          </div>
+          <div class="grid-3">
+            <div style="padding:0.65rem;background:rgba(255,255,255,0.03);border-radius:6px;">
+              <div class="player-line">⚪ 白色／淺米字：與玩家劇本中內容一致的規則原文</div>
+              <div class="dm-line" style="margin-top:0.35rem;">🔵 藍色字：供 DM 現場宣讀、介紹或演繹的專屬話術</div>
+            </div>
+            <div style="padding:0.65rem;background:rgba(255,255,255,0.03);border-radius:6px;">
+              <div class="warn-line">🔴 紅色字：DM 重要控場注意事項 ／ 說書棋子移動軌跡</div>
+              <div style="margin-top:0.35rem;"><span class="bgm-cue" data-bgm="lusu">🎵 黃底標籤：BGM 切換提示（點擊可連動頂部狀態列）</span></div>
+            </div>
+            <div style="padding:0.65rem;background:rgba(255,255,255,0.03);border-radius:6px;font-size:0.86rem;">
+              <div>⚠️ <b>三大必記鐵律：</b></div>
+              <div>1. 魏武將<b>【邱建】</b>面板改為 <b>6攻 / 6血</b>！</div>
+              <div>2. 第二幕結束<b>物資換聲望</b>事先絕不告知玩家！</div>
+              <div>3. 第四幕開始前<b>鍾會與蔣舒互換座位</b>！</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 座位安排與基礎配置 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">🪑 玩家座位安排（兩階段換位）</div>
+            <p style="font-size:0.9rem;margin-bottom:0.65rem;">
+              人數配置：<b>5男 1男/女</b>（可反串無影響，夏侯和有男女雙版本，但其劇情極為家國，<b>角色適配度 ＞ 性別匹配</b>）。單 DM 即可帶完全程。
+            </p>
+            <div style="background:rgba(0,0,0,0.35);padding:0.85rem;border-radius:6px;margin-bottom:0.65rem;border-left:3px solid var(--gold-primary);">
+              <div style="font-weight:700;color:var(--gold-bright);margin-bottom:0.3rem;">📍 第一～三幕初始座位（表面陣營）：</div>
+              <div>🔴 <b>蜀漢坐一邊：</b>諸葛瞻、趙統、蔣舒</div>
+              <div>🔵 <b>曹魏坐一邊：</b>鍾會、夏侯和、鄧艾</div>
+            </div>
+            <div style="background:rgba(197,48,48,0.12);padding:0.85rem;border-radius:6px;border-left:3px solid var(--danger);">
+              <div style="font-weight:700;color:#feb2b2;margin-bottom:0.3rem;">🔄 第四幕（成都之戰）換座：鍾會 ⇄ 蔣舒 互換位置！</div>
+              <div>🟡 <b>鍾會陣營坐一邊（抽漢武將）：</b>鍾會、諸葛瞻、趙統</div>
+              <div>⚫ <b>司馬陣營坐一邊（抽魏武將）：</b>鄧艾、蔣舒、夏侯和</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">📋 開本前關鍵準備清單（點擊可打勾）</div>
+            <label class="check-item" onclick="this.classList.toggle('checked')">
+              <input type="checkbox" />
+              <span><b>諸葛長牌清點：</b>確認為 21種 × 4 = <b>84張</b>（若收到 88 張版本，務必將多出的 4 張剔除）。</span>
+            </label>
+            <label class="check-item" onclick="this.classList.toggle('checked')">
+              <input type="checkbox" />
+              <span><b>兵法卡分堆：</b>共 84 張；<b>第二幕須先剔除 12 張三兵種兵法</b>（弓弓弓4、騎騎騎4、槍槍槍4），剩 72 張；第四幕再放回。</span>
+            </label>
+            <label class="check-item" onclick="this.classList.toggle('checked')">
+              <input type="checkbox" />
+              <span><b>勘誤修改：</b>魏武將卡<b>【邱建】</b>面板由「3攻/4血」改為<b>「6攻/6血」</b>！</span>
+            </label>
+            <label class="check-item" onclick="this.classList.toggle('checked')">
+              <input type="checkbox" />
+              <span><b>打印物料準備：</b>《覺醒提示》打印 6 份（第一輪全面大戰後發放）、12 個結局各備齊。</span>
+            </label>
+            <label class="check-item" onclick="this.classList.toggle('checked')">
+              <input type="checkbox" />
+              <span><b>白板初始化：</b>右側電子白板已內建鍾會、夏侯和、鄧艾、諸葛瞻、趙統、蔣舒六人全狀態追蹤。</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 全劇 19 首 BGM 音效控場台 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>🎵 全劇 19 首 BGM 音效控場台（點擊下方曲目或劇本內黃色標籤即可直接播放／暫停）</span>
+            <span style="font-size:0.78rem;color:var(--text-muted);">預設開啟 🔁 單曲循環</span>
+          </div>
+          <div id="bgmSoundboardGrid" class="bgm-soundboard-grid"></div>
+        </div>
+
+        <!-- 宣傳海報與物料圖鑑 -->
+        <div class="card">
+          <div class="card-title">
+            <span>🖼️ 官方物料核對與高清圖鑑（點擊任意圖片可放大檢視）</span>
+          </div>
+          <div id="materialsGalleryGrid" class="img-thumb-grid"></div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 1: 一、開場選角與說書
+           ============================================================ -->
+      <section id="tab-opening" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>🎭 一、開場選角與說書人導言</h2>
+            <p class="section-subtitle">4 個排雷問題 ＋ 6 張詞條卡分配指南 ＋ 開場說書人台詞（回顧《祁山1》歷史結局）</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-act1')">進入第二階段：第一幕壽宴 ▶</button>
+        </div>
+
+        <!-- 選角四問互動排雷器容器 -->
+        <div id="castingAssistantContainer"></div>
+
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>步驟一：選角排雷四問 ＆ 6 張詞條卡分配</span>
+            <span class="bgm-cue" data-bgm="lusu">🎵 BGM 單曲循環：《魯肅之歌》</span>
+          </div>
+
+          <div class="script-box">
+            <p class="dm-line">DM：大家好，歡迎各位在週___的下午/晚上，來到___體驗我們今天的故事《祁山Ⅱ：孤·臣》，我是本場 DM ___。</p>
+            <p class="dm-line">那在我們的故事正式開始前呢，我有幾個問題想問到大家：</p>
+          </div>
+
+          <div class="grid-2" style="margin-top:1rem;">
+            <div style="background:rgba(0,0,0,0.35);padding:1rem;border-radius:8px;border:1px solid var(--border-gold);">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.65rem;">🛡️ 四個排雷問題（規避雷點優先於詞條！）</h4>
+              <ol style="padding-left:1.2rem;font-size:0.9rem;display:flex;flex-direction:column;gap:0.55rem;">
+                <li>
+                  <b>① 你了解三國嗎？喜歡司馬懿嗎？</b><br/>
+                  <span class="warn-line">👉 回答「喜歡司馬懿」：絕不可給【鍾會】、【夏侯和】！</span><br/>
+                  <span class="warn-line">👉 回答「不喜歡司馬懿」：絕不可給【鄧艾】！</span>
+                </li>
+                <li>
+                  <b>② 家國和愛人衝突，你選什麼？</b><br/>
+                  <span class="warn-line">👉 反應「極度討厭戀愛腦」：絕不可給【蔣舒】！</span>
+                </li>
+                <li>
+                  <b>③ 魏國蜀國，你會偏喜歡哪個國家？（僅供參考，除非特別喜歡）</b><br/>
+                  <span>👉 偏魏國：【夏侯和】｜偏蜀國：【趙統】、【諸葛瞻】</span>
+                </li>
+                <li>
+                  <b>④ 在場是否有玩過《祁山1》的玩家，玩的是誰呢？</b><br/>
+                  <span class="warn-line">👉 玩過【魏延】→ 直接確定給【蔣舒】！</span><br/>
+                  <span>👉 玩過【姜維】→ 優先參考給【趙統】。</span>
+                </li>
+              </ol>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.35);padding:1rem;border-radius:8px;border:1px solid var(--border-gold);">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.65rem;">🎴 六張選角詞條卡對應表</h4>
+              <div class="script-box" style="margin:0 0 0.65rem 0;padding:0.65rem;">
+                <p class="dm-line" style="font-size:0.86rem;">DM：好，那接下來在我手中有 6 張卡片（依次展示），上頭有 6 個詞條分別對應今天的 6 個角色。除此以外，卡片上還有關於今天機制的操作難度，1 星最簡單，5 星最難，只關乎操作無關強度。</p>
+              </div>
+              <table class="data-table" style="font-size:0.85rem;">
+                <thead>
+                  <tr>
+                    <th>詞條卡</th>
+                    <th>對應角色</th>
+                    <th>雷點檢查（觸雷需調換）</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「忠誠」</b></td>
+                    <td><b>夏侯和</b> (男/女)</td>
+                    <td class="warn-line">禁給「喜歡司馬懿」者</td>
+                  </tr>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「名望」</b></td>
+                    <td><b>鍾會</b></td>
+                    <td class="warn-line">禁給「喜歡司馬懿」者</td>
+                  </tr>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「奮鬥」</b></td>
+                    <td><b>鄧艾</b></td>
+                    <td class="warn-line">禁給「不喜歡司馬懿」者</td>
+                  </tr>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「摯愛」</b></td>
+                    <td><b>蔣舒</b></td>
+                    <td class="warn-line">禁給「討厭戀愛腦」者（祁1魏延直給）</td>
+                  </tr>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「夙願」</b></td>
+                    <td><b>諸葛瞻</b></td>
+                    <td>避開「非常非常喜歡魏國」者</td>
+                  </tr>
+                  <tr>
+                    <td><b style="color:var(--gold-bright);">「傳承」</b></td>
+                    <td><b>趙統</b></td>
+                    <td>避開「非常非常喜歡魏國」者（祁1姜維參考）</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 六大角色海報與設定預覽 -->
+        <div class="card">
+          <div class="card-title">
+            <span>👥 六大角色海報與核心設定一覽（點擊海報可放大）</span>
+            <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_11.jpg" data-caption="開場選角詞條卡 6 張">查看 6 張選角詞條卡原圖</button>
+          </div>
+          <div class="grid-3">
+            <div class="img-card" data-lightbox="assets/chars/zhonghui.jpg" data-caption="鍾會 — 詞條：名望">
+              <img src="assets/chars/zhonghui.jpg" alt="鍾會" />
+              <div class="img-card-caption"><b>鍾會</b>｜詞條：名望（曹魏→獨贏）</div>
+            </div>
+            <div class="img-card" data-lightbox="assets/chars/xiahouhe.jpg" data-caption="夏侯和 — 詞條：忠誠">
+              <img src="assets/chars/xiahouhe.jpg" alt="夏侯和" />
+              <div class="img-card-caption"><b>夏侯和</b>｜詞條：忠誠（雙性別/復魏）</div>
+            </div>
+            <div class="img-card" data-lightbox="assets/chars/dengai.jpg" data-caption="鄧艾 — 詞條：奮鬥">
+              <img src="assets/chars/dengai.jpg" alt="鄧艾" />
+              <div class="img-card-caption"><b>鄧艾</b>｜詞條：奮鬥（司馬家/自立）</div>
+            </div>
+            <div class="img-card" data-lightbox="assets/chars/zhugezhan.jpg" data-caption="諸葛瞻 — 詞條：夙願">
+              <img src="assets/chars/zhugezhan.jpg" alt="諸葛瞻" />
+              <div class="img-card-caption"><b>諸葛瞻</b>｜詞條：夙願（賢臣/權臣）</div>
+            </div>
+            <div class="img-card" data-lightbox="assets/chars/zhaotong.jpg" data-caption="趙統 — 詞條：傳承">
+              <img src="assets/chars/zhaotong.jpg" alt="趙統" />
+              <div class="img-card-caption"><b>趙統</b>｜詞條：傳承（死忠復漢）</div>
+            </div>
+            <div class="img-card" data-lightbox="assets/chars/jiangshu.jpg" data-caption="蔣舒 — 詞條：摯愛">
+              <img src="assets/chars/jiangshu.jpg" alt="蔣舒" />
+              <div class="img-card-caption"><b>蔣舒</b>｜詞條：摯愛（司馬家/自立）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步驟二：開場說書 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>步驟二：開場說書（DM 扮演：茶樓說書人，可備扇子與驚堂木）</span>
+            <span class="bgm-cue" data-bgm="lusu">🎵 BGM 單曲循環：《魯肅之歌》</span>
+          </div>
+
+          <div class="script-box">
+            <p class="dm-line">滾滾長江東逝水，浪花淘盡英雄。</p>
+            <p class="dm-line">諸位，今個兒來我這茶樓，想必是想聽我說上那麼一段有關《祁山 2》的故事吧。（稍作停頓，等待玩家反應）</p>
+            <p class="dm-line">好，不過在這故事開始之前呢，我不得不向你們說明。這次《祁山 2》的故事會更加貼近史實，希望大家能切身實地的感受這些有血有肉的歷史角色在時代洪流下的掙扎與拼搏，同時本作仍會保留一些有關《祁山 1》以及《三國演義》中的設定。諸如那鼎鼎大名的姜維——姜伯約乃是蜀漢丞相諸葛亮的徒弟，以及前作中的各種角色與身份等等。如有熟知歷史的朋友，請以你們面前劇本中給出的設定信息為準。</p>
+            <p class="dm-line">這次《祁山 2》的故事繼承的是《祁山 1》中的歷史性結局。關於這結局嘛，我知道很多朋友已經忘了，甚至是沒聽過此前的歷史結局，就由我來為你們介紹一番吧。</p>
+            <p class="dm-line">歷史結局中，諸葛丞相病逝於五丈原，這之後楊儀設計陷害魏延，夷滅其三族，希望以此控制蜀漢軍政。不過那楊儀也沒什麼好下場，一年之後就因事情敗露，上吊自縊了。</p>
+            <p class="dm-line">我們再說回魏延，他曾和張飛之女張瑆有過一段情愫，奈何這張家女兒生來就與後主劉禪有著婚約。雖張瑆也曾祈求魏延私奔他國，可魏延一心向漢，終是沒有答應愛人的邀約。在他死後，已是大漢皇后的張瑆，終日鬱鬱寡歡，沒多久便也隨他去了。在此之後，劉禪迎娶了張瑆的妹妹張玥入宮為后，史稱——張皇后。</p>
+            <p class="dm-line">張玥入宮當天，本就病入膏肓的李豐於府中離世。加之此前早已隨周瑜而去的楊夢。《祁山》中的 8 人已去其 4（魏延、楊儀、李豐、楊夢）。</p>
+            <p class="dm-line">剩下的幾人中，柳絮放棄了錦衣玉食的公主身份，去了嚮往已久的南中。孟琰則將餘生奉獻給了蠻族，致力於守護一方安寧。至此，仍在大漢朝堂上，奮鬥在最前線的僅剩一人——姜維！</p>
+            <div style="background:rgba(252,129,129,0.1);border:1px dashed var(--danger);padding:0.65rem;border-radius:6px;margin:0.6rem 0;">
+              <div class="warn-line">⚠️ 【如果確定場上沒有玩過《祁山1》的玩家，不需要說下面這段話！】</div>
+              <p class="dm-line" style="margin-top:0.3rem;">可曾有傳言，這姜維乃是馬謖冒名頂替，真正的姜維早已一頭撞死在了獄中。但這傳言終是傳言，這祁山中的八人似乎也從未親眼見到這一事實，至於這其中真相究竟如何，想來今日就將在你們的故事中一一揭曉。</p>
+            </div>
+            <p class="dm-line">好，溫故知新，接下來，讓我們將目光看向遠在北方的魏國。丞相離世後，他一生的勁敵司馬懿仍舊活躍在魏國朝堂之上。也就在這時，魏國傑出的第二代帝王魏明帝曹叡駕崩，遵其遺詔，命大將軍曹爽與司馬懿共同輔佐年幼的皇帝——曹芳。而之後嘛……</p>
+            <p class="dm-line">這之後，紛紛世事無窮盡，天數茫茫不可逃。究竟是鼎足三分的大夢一場，還是千古絕唱的蕩氣迴腸，就請諸位與我一同見證，這樣一段偉大史詩的落幕演出吧。</p>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;margin-top:0.85rem;">
+            <span class="warn-line">👉 說書結束，示意玩家閱讀劇本「第一幕」。期間 DM 準備 84 張諸葛長牌（提前挑出8張教學示範牌）。</span>
+            <span class="bgm-cue" data-bgm="wolong">🎵 切換 BGM 單曲循環：《臥龍崗》</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 2: 二、第一幕：諸葛壽宴 ＆ 諸葛長牌（鬥十四）
+           ============================================================ -->
+      <section id="tab-act1" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>🀄 二、第一幕：諸葛壽宴 ＆ 諸葛長牌（鬥十四）</h2>
+            <p class="section-subtitle">諸葛恪＆司馬懿小劇場 ＋ 諸葛誕五十大壽點評自我介紹 ＋ 鬥十四三輪自動算分器</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-act2')">進入第三階段：第二幕洮西之戰 ▶</button>
+        </div>
+
+        <!-- 官方 10.27 諸葛長牌帶本秘笈 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🀄</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 諸葛長牌帶本秘笈 ＆ 防呆速算要點</div>
+              <div class="dm-tip-desc">選角避坑、示範牌挑選口訣、放胡截胡鐵律與平分聲望獎勵速算</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>示範牌口訣：</b>發牌前先扣出 8 張示範牌（4張加起來點數14、4張長相一模一樣），現場演示「吃牌」與「碰牌」分差，新手1分鐘聽懂。</div>
+            <div class="dm-tip-chip"><b>放胡與截胡：</b>放胡者本輪得分直接記為 <b>0 分</b>！若一砲多響，按放胡者順時針下一位截胡（其他人不計胡牌分）。</div>
+            <div class="dm-tip-chip"><b>平分聲望獎勵：</b>1、2名平分各獲得 <b>+5 聲望</b>；3、4名平分則 3、4、5、6名全部獲得 <b>+3 聲望</b>。</div>
+          </div>
+        </div>
+
+        <!-- 一、小劇場 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>一、第一幕小劇場（DM 分飾兩角：諸葛恪 ＆ 司馬懿）</span>
+            <span class="bgm-cue" data-bgm="xunyu">🎵 切換 BGM：《荀彧（純音樂版）》</span>
+          </div>
+          <p class="warn-line" style="font-size:0.88rem;margin-bottom:0.5rem;">
+            🎭 聲線提示：【諸葛恪】此時 49 歲，性格偏乖張活潑；【司馬懿】此時 70 歲，性格偏陰狠毒辣。玩家閱讀完第一幕後示意翻開下一頁進入小劇場：
+          </p>
+          <div class="script-box">
+            <p class="dm-line"><b>諸葛恪（DM）：</b>我在途中便得知了曹爽倒台的消息，司馬太傅真是老當益壯啊。</p>
+            <p class="dm-line"><b>司馬懿（DM）：</b>呵呵，都是為我大魏效力。</p>
+            <p class="player-line"><b>夏侯和：</b>……</p>
+            <p class="player-line"><b>蔣舒（低語）：</b>……</p>
+            <p class="player-line"><b>趙統（低語）：</b>……</p>
+            <p class="player-line"><b>鍾會：</b>太傅德高望重，執掌朝廷理所應當，有太傅在，我大魏千秋萬代。</p>
+            <p class="dm-line"><b>司馬懿（DM）：</b>士季言重了，此次為國盡忠，肅清曹爽亂政，少不了你和夏侯和的鼎力協助啊。</p>
+            <p class="player-line"><b>諸葛瞻（低語）：</b>拿司馬懿和我父親比，他還不配。</p>
+            <p class="dm-line"><b>諸葛恪（DM）：</b>這位一直站在太傅旁邊的老人家是？</p>
+            <p class="player-line"><b>鄧艾：</b>……</p>
+            <p class="player-line"><b>鍾會：</b>……我這兒可以給您推薦幾個年輕又合適的。</p>
+            <p class="dm-line"><b>司馬懿（DM）：</b>呵呵，艾雖年長，但老夫相信他，終有騰飛的一日。</p>
+            <p class="dm-line"><b>諸葛恪（DM）：</b>酒闌賓散，時辰也不早，在下公務纏身，該回東吳打理政務了，我先告辭了。對了堂弟，為兄近來看到好些有趣的書卷，改日讓來使送去成都給你。</p>
+            <p class="player-line"><b>諸葛瞻：</b>……</p>
+            <p class="player-line"><b>鍾會：</b>太傅，我看您也有些困倦了，不妨讓我送您一道回府吧。</p>
+            <p class="dm-line"><b>司馬懿（DM）：</b>不礙事，老夫就坐在這兒歇息一會，士載，你下去一起招待一下蜀地的貴客們吧。</p>
+            <p class="player-line"><b>鄧艾：</b>是...是，老師。</p>
+          </div>
+        </div>
+
+        <!-- 二、玩家自我介紹（諸葛誕點評） -->
+        <div class="card">
+          <div class="card-title">
+            <span>二、壽宴自我介紹（DM 扮演：50歲壽宴主人「諸葛誕」）</span>
+            <span class="bgm-cue" data-bgm="xunyu">🎵 繼續 BGM：《荀彧（純音樂版）》</span>
+          </div>
+          <div class="script-box">
+            <p class="dm-line"><b>諸葛誕（DM）：</b>諸位好啊，老夫正是今日壽宴的主人——諸葛誕。今日乃我半百壽辰，多謝諸位朝中同僚能蒞臨我諸葛府，當然還有不辭千里從蜀地、江東遠道而來的諸葛族人，老夫甚是榮光啊。</p>
+            <p class="dm-line">我知道近年來，三國之間多有摩擦，尤其是西蜀與大魏，但今日諸位不妨賣老夫幾分薄面，既齊聚一堂，不如咱們暫且放下成見，如何？好，那我看諸位好像還不太相熟，不妨就先介紹介紹自己吧。</p>
+          </div>
+          <div class="grid-2" style="margin-top:0.85rem;">
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【夏侯和】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">誒呦，這位可不得了，這夏侯家不僅是咱們大魏的皇親國戚，而且我聽聞那蜀漢的張皇后好像也是你夏侯家的後人，哎呀，這麼看來，你夏侯家在這魏蜀兩地間都是頗有聯繫呢。</p>
+            </div>
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【鍾會】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">鍾會！哎呀，久仰久仰。諸位，這位可是貨真價實的名門望族，不僅生於大魏的頂級豪門——潁川鍾家！而且小小年紀便飽讀詩書，如今已是我大魏最知名的青年才俊了。哎呀今日能來參加老夫的壽宴，真是蓬蓽生輝！</p>
+            </div>
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【諸葛瞻】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">嗯，諸葛瞻。這位可是蜀漢諸葛丞相的獨子，按輩分，你也該喊我一聲族叔了。只可惜……你那父親，47歲才老來得子，想來他那一身本領應該都未來得及傳授於你，便於五丈原離世了，令老夫唏噓。</p>
+            </div>
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【趙統】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">趙統，原來是當年大名鼎鼎的常山趙子龍的後人啊，當年在長坂坡七進七出，如入無人之境，當真舉世無雙，不過我聽這坊間傳聞，好像說你父親這一生也未受什麼重用，還貶低他不過那劉備的保鏢。誒，不過話說回來，雖你是那趙雲之後，但老夫今日好像並未有邀請你前來，今日，不知是以何身份來這宴席的呀？（等回答：諸葛瞻的護衛/保鏢）哦，看來還真是子承父業啊。</p>
+            </div>
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【蔣舒】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">什麼？蔣舒，沒聽過。什麼職位啊？害，原來是農戶之家，你能出席老夫的宴席，也是你三生有幸了。</p>
+            </div>
+            <div style="background:rgba(0,0,0,0.3);padding:0.75rem;border-radius:6px;">
+              <b style="color:var(--gold-bright);">👉 點評【鄧艾】：</b>
+              <p class="dm-line" style="font-size:0.88rem;">鄧艾，你說你是南安太守，可我聽聞這些年蜀漢的姜維屢屢入侵，也沒見你立過什麼戰功。你一把年紀了還跟在司馬太傅身邊。想來你也是太傅的親信吧？這太守的位置莫不是靠阿諛奉承得來的？好了好了，你有口吃，我也不與你說了。</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 三、諸葛長牌（鬥十四）規則與計分器 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>三、破冰機制：諸葛長牌（鬥十四）規則講解 ＆ 三輪計分器</span>
+            <span class="bgm-cue" data-bgm="pvp">🎵 開始博弈切換 BGM：《戰·電光火石_PVP》</span>
+          </div>
+
+          <div class="script-box">
+            <p class="dm-line"><b>過場話術：</b>好，大家既已都介紹完畢，這距離宴席還有些時辰，諸位閒來無事，今日，我們不聊詩詞，也不論武藝，就來玩個小遊戲如何？（拿出 84 張諸葛長牌展示）這遊戲嘛，還是你父親（看向諸葛瞻）當年所發明的，目的本是為了讓將士們在無聊的軍旅生活中打發時間。不想後來流傳至蜀地民間，也成了一種茶餘飯後的娛樂活動，今天咱們就來通過這個小玩意比試一番。</p>
+          </div>
+
+          <div class="grid-2" style="margin:1rem 0;">
+            <div style="background:rgba(0,0,0,0.3);padding:0.9rem;border-radius:6px;font-size:0.88rem;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">📜 核心規則要點（摸 — 湊 — 打）</h4>
+              <ul style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.35rem;">
+                <li><b>起手與順序：</b>每人 8 張手牌（DM 發牌更快）。第一輪從在座最有名望的<b>【鍾會】</b>開始，之後按<b>誰胡誰先摸</b>。共進行 <b>3 輪</b>。</li>
+                <li><b>進牌與出牌：</b>第1位從公共牌堆頂摸1張變9張，打1張到中央形成「廢棄牌堆」；之後玩家每回合可從<b>公共牌堆頂摸1張</b>或從<b>棄牌堆自選拿1張</b>，最後打1張保持手牌 8 張。</li>
+                <li><b>湊牌（每回合最多1路，湊齊3路即胡）：</b>
+                  <br/>① <b>吃牌</b>（限自己回合）：兩張點數相加為 <b>14</b>，第三張與其中一張<b>長得一模一樣</b>（計三張牌紅點總數，只看單邊，<b>1紅點=1分</b>）。
+                  <br/>② <b>碰牌</b>（自己回合或別人打出時皆可）：三張<b>長得一模一樣</b>（不看紅點，固定 <b>10分</b>！別人打出時碰牌直接跳到自己回合並打出一張，中間玩家跳過）。
+                </li>
+                <li><b>聽牌與胡牌：</b>手牌剩 2 張且「長得一模一樣」或「相加為14」時需喊<b>「聽」</b>（可換聽、可自摸）。胡牌獎勵：<b>第一輪+10分、第二輪+15分、第三輪+20分</b>。</li>
+                <li class="warn-line">⚠️ <b>放胡者本輪 0 分！</b>若一家打牌多家胡，按放胡者順時針順序靠前者<b>截胡</b>。手中未湊出的牌不算分。</li>
+              </ul>
+            </div>
+
+            <!-- 三輪計分與聲望自動結算表 -->
+            <div style="background:rgba(0,0,0,0.35);padding:0.9rem;border-radius:6px;border:1px solid var(--border-gold);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                <h4 style="color:var(--gold-bright);">🧮 諸葛長牌三輪計分與聲望結算器</h4>
+                <button class="tool-btn primary-btn" style="padding:0.25rem 0.65rem;font-size:0.78rem;" onclick="applyAct1RepToWhiteboard()">一鍵寫入白板聲望</button>
+              </div>
+              <table class="data-table" style="font-size:0.84rem;">
+                <thead>
+                  <tr>
+                    <th>角色</th>
+                    <th>第一輪(+10)</th>
+                    <th>第二輪(+15)</th>
+                    <th>第三輪(+20)</th>
+                    <th>放胡</th>
+                    <th>總分</th>
+                    <th>獲得聲望</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><b>鍾會</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhonghui',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhonghui',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhonghui',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('zhonghui')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_zhonghui" style="font-weight:700;">0</td>
+                    <td id="act1Rep_zhonghui" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                  <tr>
+                    <td><b>夏侯和</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('xiahouhe',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('xiahouhe',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('xiahouhe',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('xiahouhe')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_xiahouhe" style="font-weight:700;">0</td>
+                    <td id="act1Rep_xiahouhe" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                  <tr>
+                    <td><b>鄧艾</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('dengai',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('dengai',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('dengai',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('dengai')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_dengai" style="font-weight:700;">0</td>
+                    <td id="act1Rep_dengai" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                  <tr>
+                    <td><b>諸葛瞻</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhugezhan',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhugezhan',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhugezhan',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('zhugezhan')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_zhugezhan" style="font-weight:700;">0</td>
+                    <td id="act1Rep_zhugezhan" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                  <tr>
+                    <td><b>趙統</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhaotong',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhaotong',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('zhaotong',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('zhaotong')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_zhaotong" style="font-weight:700;">0</td>
+                    <td id="act1Rep_zhaotong" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                  <tr>
+                    <td><b>蔣舒</b></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('jiangshu',0,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('jiangshu',1,this.value)"></td>
+                    <td><input type="number" style="width:58px;" value="0" oninput="updateAct1Score('jiangshu',2,this.value)"></td>
+                    <td><button class="btn-zero" onclick="quickZeroAct1('jiangshu')" title="本輪若放胡，一鍵清零">🚩0分</button></td>
+                    <td id="act1Total_jiangshu" style="font-weight:700;">0</td>
+                    <td id="act1Rep_jiangshu" style="color:var(--gold-bright);font-weight:700;">+3 聲望</td>
+                  </tr>
+                </tbody>
+              </table>
+              <div style="font-size:0.75rem;color:var(--text-muted);margin-top:0.4rem;">
+                💡 梯度規則：第1名 +5聲望；第2、3名 +4聲望；第4、5、6名 +3聲望（平分規則：1、2平分都+5；3、4平分則3、4、5、6都+3）。
+              </div>
+            </div>
+          </div>
+
+          <!-- 轉折：蔣濟闖入 -->
+          <div class="script-box">
+            <p class="dm-line"><b>DM（結算後）：</b>那麼根據各位方才在牌桌上的表現，諸位名人雅士對你們的智慧有了初步看法，也因此你們獲得了一些聲望。好了，這便是各位目前的聲望情況。</p>
+            <p class="dm-line"><b>（在玩家都確認之後，進行轉折）</b>而就在你們打牌打得正酣暢之時，諸葛府外闖進來了一人！</p>
+            <p class="warn-line">👉 示意玩家翻閱下一頁，並同時播放網盤音頻：《蔣濟闖入》！</p>
+            <p class="dm-line"><b>（音頻結束後）DM：</b>隨著蔣濟的闖入，宴席不歡而散，而你們也都各自打道回府，就請各位繼續往後回憶吧。（示意玩家閱讀劇本第二幕）</p>
+          </div>
+          <span class="bgm-cue" data-bgm="xijing">🎵 切換 BGM：《洗淨鉛華》</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 3: 三、第二幕：洮西之戰（教學機制）
+           ============================================================ -->
+      <section id="tab-act2" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>⚔️ 三、第二幕：洮西之戰（教學機制）</h2>
+            <p class="section-subtitle">六邊形地圖教學、四起公共歷史事件、大戰結算與結束物資換聲望／軍營減半繼承計算器</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-act3')">進入第四階段：第三幕＆說書 ▶</button>
+        </div>
+
+        <!-- 官方 10.27 洮西之戰帶本備忘 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">⚔️</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 洮西之戰帶本備忘 ＆ 技能細則</div>
+              <div class="dm-tip-desc">行動順位排定、軍營上限防呆、時間軌清空懲罰與技能爭議判定</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>行動選號順位：</b>嚴格依照<b>聲望高低排序</b>確認行動順位！聲望最高者第1順位先挑選號碼牌。</div>
+            <div class="dm-tip-chip"><b>軍營數量上限：</b>每位玩家全場最多擁有 <b>9 個軍營</b>（一級3個、二級3個、三級3個），任何技能（含鄧艾）不可超出此上限！</div>
+            <div class="dm-tip-chip"><b>時間軌清空懲罰：</b>若玩家第 1 點行動將軌道推回原點並推動大時間軌，其剩餘的第 2 點行動強制清空作廢！</div>
+            <div class="dm-tip-chip"><b>兵法對象限制：</b>第二幕兵法只可對兵種部隊造成傷害，不可對主角部隊造成傷害（第二幕主角無血量）。</div>
+          </div>
+        </div>
+
+        <!-- 準備與陣營任務 -->
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>📦 第二幕道具準備清單</span>
+              <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_19.jpg" data-caption="第二幕機制地圖">查看第二幕地圖</button>
+            </div>
+            <ul style="padding-left:1.2rem;font-size:0.88rem;display:flex;flex-direction:column;gap:0.3rem;">
+              <li><b>第二幕地圖</b>（六邊形格）、<b>行動軌道</b>（軍營/驛站/行軍/派遣）與4枚白國際象棋指示物。</li>
+              <li><b>大歷史時間軌事件卡×13</b>：先將標有 <code>①</code> 的三張置於地圖上方，固定順序：<b>《抵達者聲望+3》→《抵達者聲望-3》→《抵達者軍營升級或建造》</b>。</li>
+              <li><b>驛站</b>：輪盤全調為「3」，擺放 6 張固定兵法：<b>槍+槍、弓+弓、騎+騎、任意兩兵種×3</b>。</li>
+              <li><b>兵法卡×72張</b>（務必剔除12張三兵種兵法）、<b>兵種卡×180張</b>（洗越亂越好）、黑五子棋（糧草）。</li>
+              <li><b>紅色小方塊×7</b>（6個人物等級初始置於1級、1個諸葛瞻額外攻擊）、<b>藍色小圓片×2</b>（諸葛瞻木牛流馬指示物）。</li>
+              <li><b>挑選顏色：</b>玩家看完本後將初始角色卡夾在該頁當書籤（先不告知之後要翻頁），挑選喜歡的顏色拿走部隊與軍營圓片（軍營小標別放盒裡以免難找）。</li>
+            </ul>
+          </div>
+
+          <div class="card gold-border">
+            <div class="card-title">🎯 第二幕表面陣營與任務一覽</div>
+            <div style="font-size:0.88rem;display:flex;flex-direction:column;gap:0.55rem;">
+              <div>
+                <span class="badge badge-wei">曹魏陣營（初始置於二區）</span>：<b>鍾會、夏侯和、鄧艾</b><br/>
+                <span class="badge badge-shu" style="margin-top:4px;">蜀漢陣營（初始置於三區）</span>：<b>諸葛瞻、蔣舒、趙統</b>（一區中立不可放置）
+              </div>
+              <div style="background:rgba(212,175,106,0.12);padding:0.6rem;border-radius:6px;">
+                🌟 <b>公共任務（寫在白板）：</b>每新增一個<b>一級軍營</b>（含鄧艾技能搶奪一級軍營），獲得 <b>1 張兵種卡</b>！
+              </div>
+              <div style="background:rgba(0,0,0,0.3);padding:0.6rem;border-radius:6px;">
+                🏆 <b>鍾會／夏侯和／鄧艾／諸葛瞻／蔣舒 個人任務：</b><br/>
+                1. 全場聲望最高 → 獲得<b>【高級武將招募令 ×1】</b><br/>
+                2. 在所屬陣營（蜀漢/曹魏）中聲望最高 → 獲得<b>【丹書鐵券 ×1】</b><br/>
+                <span class="warn-line">（注：若蜀漢陣營聲望最高者為趙統，則蜀漢無人因第2條獲得丹書鐵券！）</span>
+              </div>
+              <div style="background:rgba(0,0,0,0.3);padding:0.6rem;border-radius:6px;">
+                🏆 <b>趙統 個人任務：</b><br/>
+                1. 全場聲望最高 → 獲得<b>【高級武將招募令 ×1】</b><br/>
+                2. 助蜀漢贏下兩場大戰勝利 → 獲得<b>【丹書鐵券 ×1】</b>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 規則講解與注意事項 -->
+        <div class="card">
+          <div class="card-title">
+            <span>📖 第二幕核心規則講解話術與要點</span>
+            <span class="bgm-cue" data-bgm="duizhi">🎵 切換 BGM：《兩軍對峙》</span>
+          </div>
+          <div class="script-box">
+            <p class="dm-line"><b>過場話術：</b>諸位，公元 254 年，隨著司馬懿去世後的魏國時局動盪，姜維出軍北伐，大戰一觸即發！在翻閱規則前，我先為你們介紹一下規則中的名詞與道具（展示行動軌道、歷史時間軌道、森林綠點/丘陵褐點軍營建造點、驛站、格子部隊上限數字）。</p>
+          </div>
+          <div class="grid-2" style="font-size:0.88rem;margin-top:0.75rem;">
+            <div style="background:rgba(0,0,0,0.3);padding:0.85rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">⚙️ 行動軌道與休整規則</h4>
+              <ul style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.3rem;">
+                <li><b>兩點行動點：</b>每回合必須消耗 2 點行動點做兩件事：<code>1軍營</code>、<code>2驛站</code>、<code>3行軍</code>、<code>4派遣</code>。<b>第二件事的數字不可小於第一件事</b>（例：先做2驛站，第二件只能做2/3/4，不可回頭做1軍營；允許只推軌道不操作）。</li>
+                <li><b>休整獎勵（回合開始先領）：</b>基礎獎勵（<b>1兵1糧</b>）＋ 各級軍營獎勵（1級:1糧｜2級:1兵+1聲望｜3級:2兵+2聲望+1兵法）。升級時要把舊等級槽位推回未建造。<b>第二幕每人上限 9 個軍營（1/2/3級各3個，含鄧艾技能不可超上限）</b>。</li>
+                <li><b>四大行動詳解：</b>
+                  <br/>• <b>1 軍營：</b>建造或升級二選一，<b>必須有自己部隊在軍營鄰格</b>（見 QA#57 打勾處）。
+                  <br/>• <b>2 驛站：</b>1行動點限買1樣，不可賒帳扣成負聲望；買兵力×2為隨機發2張兵種卡。
+                  <br/>• <b>3 行軍：</b>同一區域自己所有部隊各移動 0~2 格（可跨區；途中若經過超出部隊上限的格子不能穿過，必須繞開）。
+                  <br/>• <b>4 派遣：</b>在自己軍營或部隊所在格及鄰格（勢力範圍）派遣最多 <code>n</code> 支部隊（<code>n=主角等級</code>，1張兵種卡=1支部隊）。
+                </li>
+              </ul>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.3);padding:0.85rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">⏳ 時間軌道、兵法、陣型與沙漏</h4>
+              <ul style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.3rem;">
+                <li><b>時間軌推進：</b>任意行動軌道推回原點 → 大歷史時間軌推進 1 格，由推回者享受增益或承受負效。<b class="warn-line">若第 1 個行動點就推回原點，剩餘的第 2 個行動點自動清空！</b>（結算順序：先完成行動軌操作及兵法/技能，再推大時間軌結算）。</li>
+                <li><b>階段盡頭（公元年）：</b>當推到當前已擺放事件卡最後一張時：①<b>全員翻頁看本並結算公共歷史事件獎勵</b>；②<b>由抵達者安排下一階段事件卡順序</b>（第<code>④</code>階段第1張固定為《抵達者所在陣營下一行動點-1》，後3張為一、二、三區大戰順序）；③<b>直到本大輪 6 號玩家行動完畢後</b>，才重選號碼牌、刷新驛站！</li>
+                <li><b>陣型勘誤：</b>同一區域可結算多次陣法，但<b class="warn-line">「一格內所有部隊只可參與一次陣型結算」</b>（不可跨區域）。</li>
+                <li><b>兵法：</b>不耗行動點，自己回合隨時對<b>鄰格</b>（可跨區，不可打本格）打出：需同格具備所需兵種部隊＋消耗對應數量糧草。第二幕主角無血量不會被兵法清下場。</li>
+                <li><b>隐藏規則 1分鐘沙漏⏳：</b>進入第 <code>④</code> 階段事件卡時開啟，思考超時每 1 分鐘強制扣 1 聲望。</li>
+                <li class="warn-line">🔒 保密鐵律：只告訴玩家「等級、聲望、軍營、諸葛瞻額外攻擊力」會繼承，絕不可提前告知手牌與部隊會換成聲望！</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <!-- 四起公共歷史事件與流程 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>📜 第二幕正式流程與四起公共歷史事件（含專屬切歌點）</span>
+            <span class="bgm-cue" data-bgm="duju">🎵 日常回合 BGM 單曲循環：《賭局》</span>
+          </div>
+
+          <div style="background:rgba(212,175,106,0.1);padding:0.75rem 1rem;border-radius:6px;margin-bottom:0.85rem;font-size:0.9rem;">
+            <b>正式開局步驟：</b>①每人發放初始物資（<b>2糧草＋1兵種卡</b>，只發一次！） → ②聲望由高到低選號碼牌（平手猜拳） → ③放置主角立牌（曹魏放二區、蜀漢放三區，一區不可放） → ④翻頁觸發第一起公共歷史事件！<br/>
+            <span class="warn-line">⚠️ 注意：第二幕每大回合開始時（1號玩家行動前），<b>為每位玩家 +1 聲望</b>！</span>
+          </div>
+
+          <div class="grid-2">
+            <div class="script-box" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <b style="color:var(--gold-bright);">事件一（開局前觸發）：公元 254 年十月</b>
+                <span class="bgm-cue" data-bgm="changban">🎵 切 BGM：《血戰長坂坡》</span>
+              </div>
+              <p class="dm-line">DM：公元 254 年十月，蜀漢年邁的老將軍張嶷血灑疆場、壯烈犧牲，姜維聞訊，憤慨不已，於戰場之上直取敵將首級，大破魏軍。蜀軍聲望大漲！</p>
+              <p class="warn-line">🎁 效果：蜀漢陣營（諸葛瞻、趙統、蔣舒）每人 +2 聲望！</p>
+            </div>
+
+            <div class="script-box" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <b style="color:var(--gold-bright);">事件二（階段①盡頭）：公元 255 年正月·淮南二叛</b>
+                <span class="bgm-cue" data-bgm="shibazhen">🎵 切 BGM：《十八鎮諸侯展軍威》</span>
+              </div>
+              <p class="dm-line">DM：公元 255 年正月，司馬師遠赴淮南，平反毌丘儉。魏軍聲望大漲！</p>
+              <p class="warn-line">🎁 效果：大魏陣營（鍾會、夏侯和、鄧艾）每人 +2 聲望！（由抵達者排階段②事件卡）</p>
+            </div>
+
+            <div class="script-box" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <b style="color:var(--gold-bright);">事件三（階段②盡頭）：公元 255 年三月·司馬昭接權</b>
+                <span class="bgm-cue" data-bgm="qiaoting">🎵 切 BGM：《江湖橋亭之戰1》</span>
+              </div>
+              <p class="dm-line">DM：公元 255 年三月，司馬師病故，其弟司馬昭接過大權。接權後，司馬昭大赦天下，立即為還在作戰的前線派來兵馬！</p>
+              <p class="warn-line">🎁 效果：大魏陣營每人無消耗（不耗兵種卡）將 2 支【任意部隊】派遣到場上【任意位置】（無視勢力範圍）！（由抵達者排階段③事件卡）</p>
+            </div>
+
+            <div class="script-box" style="margin:0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.35rem;">
+                <b style="color:var(--gold-bright);">事件四（階段③盡頭）：公元 255 年七月·姜維洮西大捷</b>
+                <span class="bgm-cue" data-bgm="jiangfu">🎵 切 BGM：《江湖將府之戰1》</span>
+              </div>
+              <p class="dm-line">DM：公元 255 年七月，姜維率領數萬大軍，翻越青藏高原直取魏境腹地！洮西大捷，威震三軍！</p>
+              <p class="warn-line">🎁 效果：蜀漢陣營獲得固定三張【兵法】（騎+騎、弓+弓、槍+槍），三名玩家各一張自行分配！（由抵達者排階段④後三張大戰順序，並開啟1分鐘沙漏）</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 第二幕大戰結算 ＆ 物資轉聲望與軍營減半繼承計算器 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>⚔️ 第二幕大戰結算 ＆ 結束物資換聲望／軍營減半繼承計算器</span>
+            <span class="bgm-cue" data-bgm="dianguang">🎵 抵達大戰切 BGM：《戰·電光石火》</span>
+          </div>
+
+          <div style="background:rgba(0,0,0,0.3);padding:0.8rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.88rem;">
+            <b>單區域大戰結算規則：</b>計算該區域單人總戰力（<code>陣型部隊攻擊力 + 非陣型部隊攻擊力 + 主角攻擊力</code>；若主角參與組陣型則不重複加主角攻擊力；平手比聲望）：<br/>
+            1. <b>戰力最高者 +15 聲望</b>，同陣營其他人各 <b>+5 聲望</b>；<br/>
+            2. 除戰力最高者外，該區域其餘所有人（<b>包括同陣營隊友及主角部隊</b>）全部陣亡清下場（主角下場後可重新派遣，若無部隊無軍營則派回初始區域任意格）；<br/>
+            3. 勝者所在陣營全場軍營不變，<b>對方陣營全場每個軍營等級 -1（1級直接拆除）</b>。<br/>
+            4. 三個區域全部打完後：先按此時聲望與勝場發放<b>【高級武將招募令】</b>與<b>【丹書鐵券】</b>，再執行下方<b>物資回收換聲望與軍營繼承</b>！
+          </div>
+
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.6rem;flex-wrap:wrap;gap:0.5rem;">
+            <h4 style="color:var(--gold-bright);">🧮 第二幕結束：剩餘物資換聲望 ＆ 軍營減半繼承（向上取整）自動計算器</h4>
+            <button class="tool-btn primary-btn" onclick="applyAct2RepToWhiteboard()">一鍵將補償聲望＆繼承旗幟寫入電子白板</button>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table class="data-table" style="font-size:0.84rem;">
+              <thead>
+                <tr>
+                  <th>角色</th>
+                  <th>剩餘兵種卡<br/><small>(1張=1聲望)</small></th>
+                  <th>剩餘糧草<br/><small>(1糧=1聲望)</small></th>
+                  <th>剩餘兵法<br/><small>(1張=2聲望)</small></th>
+                  <th>場上部隊數<br/><small>(2支=1聲望,向下)</small></th>
+                  <th>補償聲望小計</th>
+                  <th>剩餘1級軍營</th>
+                  <th>剩餘2級軍營</th>
+                  <th>剩餘3級軍營</th>
+                  <th>大機制繼承旗幟<br/><small>ceil(總等級/2)</small></th>
+                </tr>
+              </thead>
+              <tbody>
+                <script>
+                  document.write(
+                    window.QISHAN_DATA.characters
+                      .map(
+                        (c) => `
+                      <tr>
+                        <td><b>${c.name}</b></td>
+                        <td><input type="number" id="a2Card_${c.id}" min="0" value="0" style="width:56px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td><input type="number" id="a2Food_${c.id}" min="0" value="0" style="width:56px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td><input type="number" id="a2Tactic_${c.id}" min="0" value="0" style="width:56px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td><input type="number" id="a2Unit_${c.id}" min="0" value="0" style="width:56px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td id="a2RepResult_${c.id}" style="color:var(--gold-bright);font-weight:700;">+0 聲望</td>
+                        <td><input type="number" id="a2Camp1_${c.id}" min="0" max="3" value="0" style="width:52px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td><input type="number" id="a2Camp2_${c.id}" min="0" max="3" value="0" style="width:52px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td><input type="number" id="a2Camp3_${c.id}" min="0" max="3" value="0" style="width:52px;" oninput="calcAct2Settlement('${c.id}')"></td>
+                        <td id="a2FlagResult_${c.id}" style="color:#90cdf4;font-weight:700;">無旗幟繼承</td>
+                      </tr>
+                    `
+                      )
+                      .join("")
+                  );
+                </script>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="script-box" style="margin-top:1rem;">
+            <p class="dm-line"><b>第二幕結束過場話術（DM）：</b>好了諸位，這次你們的交鋒只是這戰場的冰山一角，雖然你們打得火熱，但並未影響這場戰役最終的走向。最終，大戰結束！此次姜維洮西大捷！但是陳泰的援軍已到，姜維下令遷三縣百姓入蜀，撤回鍾提，而你們的故事也還將繼續……（示意玩家閱讀第三幕，切換 BGM：《洗淨鉛華》）</p>
+          </div>
+          <span class="bgm-cue" data-bgm="xijing">🎵 切換 BGM：《洗淨鉛華》</span>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 4: 四、第三幕：尋覓良將 ＆ 互動說書演繹地圖
+           ============================================================ -->
+      <section id="tab-act3" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>🗺️ 四、第三幕：尋覓良將 ＆ 《白帝城托孤》互動說書演繹</h2>
+            <p class="section-subtitle">特產卡親密度比拼、保底招募令規則，以及第三幕結尾核心說書動態棋子推演</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-act4')">進入第五階段：第四幕成都之戰 ▶</button>
+        </div>
+
+        <!-- 官方 10.27 特產尋將帶本提示 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🎁</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 第三幕特產尋將核心速記</div>
+              <div class="dm-tip-desc">選號順位、棄牌5張結算時機、萬能烏雞與保底機制判定</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>選號順位：</b>依然嚴格按照<b>聲望高低順位</b>挑選號碼牌（號碼牌本幕僅定行動順序，無卡面加成）。</div>
+            <div class="dm-tip-chip"><b>觸發結算懲罰：</b>丟下第 5 張棄牌觸發區域結算的玩家，比拼後<b>剩餘行動點強制清空</b>！</div>
+            <div class="dm-tip-chip"><b>烏雞萬能特產：</b>可代表任意地區，但算分選定後不可更改，且不可擁有多重身份（QA#39）。</div>
+            <div class="dm-tip-chip"><b>保底機制：</b>僅 1 人 0 招募令獲「高級令 1 張」；若多人 0 招募令則各獲「普通令 1 張」。</div>
+          </div>
+        </div>
+
+        <!-- 尋覓良將規則 -->
+        <div class="card">
+          <div class="card-title">
+            <span>🎁 第一部分：尋覓良將（特產卡機制）</span>
+            <div>
+              <span class="bgm-cue" data-bgm="duizhi">🎵 講解：《兩軍對峙》</span>
+              <span class="bgm-cue" data-bgm="jiaolong">🎵 正式：《蛟龍洗巷》</span>
+            </div>
+          </div>
+
+          <div class="script-box">
+            <p class="dm-line"><b>過場話術（DM）：</b>諸位，自從你們上一次在戰場上交鋒已然過去了五年光景，而這一次踏上征途，好像一切都發生了改變。如今的蜀漢朝堂上，姜維孤立無援；而曹魏，或許已然名存實亡。你們的身邊也好似再無可信之人，所以這一次出征前，你們打算前往各地尋覓良將。</p>
+          </div>
+
+          <div class="grid-2" style="font-size:0.88rem;margin-top:0.75rem;">
+            <div style="background:rgba(0,0,0,0.3);padding:0.85rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">📋 擺設與四個行動軌道</h4>
+              <ul style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.3rem;">
+                <li><b>初始站位：</b>蜀漢三人放<b>下方區域</b>，曹魏三人放<b>右方區域</b>，左方區域空置。按聲望高低選號碼牌（<b>本幕號碼牌只定順序，無上面獎勵</b>）。</li>
+                <li><b>起手發牌：</b>每人起手抽 <b>5 張特產卡</b>；驛站翻開公示 <b>6 張特產卡</b>。</li>
+                <li><b>4個行動軌道（每回合2點，第2點數字≥第1點）：</b>
+                  <br/>• <b>1 抽卡：</b>從公共牌堆頂摸1張變6張，再丟1張不要的到所在區域（保持5張）。<b class="warn-line">當某區域被丟棄的牌達 5 張時，立即結算該區域！</b>所在區域玩家比拼手牌親密度總和（DM只驗算最高者），最高者拿走該區「武將招募令」（並補1張新招募令），參與比拼者手牌回牌堆重抽5張，<b>觸發結算者清空剩餘行動點</b>！
+                  <br/>• <b>2 驛站：</b>花 <b>2 聲望</b>將手中1張特產卡與驛站中的1張置換（或花0聲望純逛）。
+                  <br/>• <b>3 行動：</b>必須移動到其他區域（不可停留在原地）。
+                  <br/>• <b>4 拿取：</b>將手中1張牌與所在區域地上棄牌堆的1張牌置換（可以拿了又丟，但不可在無棄牌的區域拿取）。
+                </li>
+              </ul>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.3);padding:0.85rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">⏳ 6張時間軌事件卡 ＆ 親密度／保底詳解</h4>
+              <ol style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.25rem;">
+                <li><b>《手牌+1》：</b>摸1張不丟，手牌上限變6張（經歷一次比拼重抽後變回5張）。</li>
+                <li><b>《手牌-1》：</b>將1張手牌放回牌堆，上限變4張（經歷比拼重抽後變回5張）。</li>
+                <li><b>《抵達者親密度+10並立即結算所在區域》：</b>無論棄牌是否滿5張立即結算，抵達者總和+10。</li>
+                <li><b>《抵達者親密度-10並立即結算所在區域》：</b>無論棄牌是否滿5張立即結算，抵達者總和-10。</li>
+                <li><b>《抵達者立即移動到其他區域並立即結算》：</b>必須移往他區並立刻結算該區。</li>
+                <li><b>《所有區域「武將招募令+1」並立即結算》：</b>三區招募令各+1（最高者一次拿2張），三區同時結算，<b>本幕機制結束</b>！</li>
+              </ol>
+              <div style="margin-top:0.5rem;padding-top:0.5rem;border-top:1px solid var(--border-subtle);">
+                <b>📌 特產卡判定：</b>①全場共5地特產（5種類）；<b>漢中特產「烏雞」</b>可代表任意地區，但算分選定後不可改、不可多重身份（QA#39）；②若A牌寫「有B+C或D時+X」，多套D不疊加，但多張A各自都能享加成。<br/>
+                <b class="warn-line">🛡️ 保底機制：</b>若本輪全場<b>僅 1 人</b>沒拿到任何招募令（不含第二幕的高級令）→ 獲 <b>1張「高級武將招募令」</b>；若<b>有多人</b>本輪0張 → 各獲 <b>1張普通「武將招募令」</b>。
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 官方 10.27 說書沙盤核心提醒 -->
+        <div class="dm-tip-banner" style="border-color:#e53e3e;border-left:4px solid #fc8181;background:linear-gradient(135deg, rgba(166,40,40,0.2) 0%, rgba(20,18,14,0.95) 100%);margin-top:0.85rem;">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon" style="color:#fc8181;">🔥</span>
+            <div>
+              <div class="dm-tip-title" style="color:#fca5a5;">【作者強烈標註：說書過場為全劇情緒中樞·絕不可砍】</div>
+              <div class="dm-tip-desc" style="color:#fed7d7;">DM 配合《白帝城托孤》專用 BGM，按步移動沙盤棋子，念誦激昂台詞，拉滿全場歷史宿命感</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip" style="background:rgba(229,62,62,0.15);border-color:#fc8181;"><b>道具準備：</b>拿出說書地圖覆蓋沙盤，手持黑色蔣舒立牌備用，將 6 位主角棋子放置於對應初始點。</div>
+            <div class="dm-tip-chip" style="background:rgba(229,62,62,0.15);border-color:#fc8181;"><b>演繹心態：</b>語速沉著有力，帶出姜維九伐中原的悲壯與鄧艾裹氈滾山的決絕，為第四幕陣營決裂蓄力。</div>
+          </div>
+        </div>
+
+        <!-- 第二部分：說書互動演繹地圖 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>🎬 第二部分：第三幕結尾《白帝城托孤》互動說書演繹地圖（絕不可砍！）</span>
+            <span class="bgm-cue" data-bgm="baidicheng">🎵 切換 BGM 單曲循環：《白帝城托孤》</span>
+          </div>
+
+          <p class="warn-line" style="font-size:0.9rem;margin-bottom:0.85rem;">
+            ⚠️ 官方特別叮嚀：此幕說書乃是劇情中相當重要的一幕，請將「說書地圖」蓋在第三幕地圖上，手持「黑色蔣舒」備用。點擊下方「下一步」或右側任意段落，地圖上的亞克力棋子將自動同步推演！
+          </p>
+
+          <div class="story-map-container">
+            <!-- 左側：動態棋盤地圖 -->
+            <div>
+              <div class="map-stage" id="storyMapStage">
+                <img src="assets/pdf_imgs/img_22.jpg" alt="說書地圖" class="map-bg" />
+                <div id="mapToken_jiangwei" class="map-token token-shu">姜維</div>
+                <div id="mapToken_dengai" class="map-token token-wei hidden">鄧艾</div>
+                <div id="mapToken_zhonghui" class="map-token token-wei hidden">鍾會</div>
+                <div id="mapToken_zhugexu" class="map-token token-wei hidden">諸葛緒</div>
+                <div id="mapToken_fuqian" class="map-token token-shu hidden">傅僉</div>
+                <div id="mapToken_jiangshu" class="map-token token-shu hidden">蔣舒</div>
+              </div>
+
+              <!-- 當前步驟控制器與字幕框 -->
+              <div class="script-box" style="margin-top:0.85rem;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.5rem;">
+                  <strong id="storyCurrentTitle" style="color:var(--gold-bright);font-size:1.05rem;">步驟 0</strong>
+                  <div style="display:flex;gap:0.5rem;">
+                    <button class="tool-btn" onclick="nextStoryStep(-1)">◀ 上一步</button>
+                    <button class="tool-btn primary-btn" onclick="nextStoryStep(1)">下一步 ▶</button>
+                  </div>
+                </div>
+                <div id="storyCurrentNarration" class="dm-line" style="font-size:1rem;white-space:pre-line;"></div>
+                <div id="storyCurrentAction" class="warn-line" style="font-size:0.9rem;margin-top:0.45rem;"></div>
+              </div>
+            </div>
+
+            <!-- 右側：全步驟台詞列表 -->
+            <div>
+              <div style="font-weight:700;color:var(--gold-bright);margin-bottom:0.5rem;">📜 說書完整分鏡腳本（點擊任意段落即時跳轉）</div>
+              <div id="storyStepList" class="story-step-list"></div>
+              <div style="margin-top:0.65rem;display:flex;justify-content:flex-end;">
+                <span class="bgm-cue" data-bgm="chushibiao">🎵 說書結束讀第四幕切 BGM：《出師表》</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 5: 五、第四幕（最終幕）：成都之戰（大機制）
+           ============================================================ -->
+      <section id="tab-act4" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>🔥 五、第四幕（最終幕）：成都之戰（大機制）</h2>
+            <p class="section-subtitle">換座提醒、元宵鴻門宴小劇場、成都之戰完整規則、三十六計盲拍、角色覺醒與《成都之戰·終》8步結算</p>
+          </div>
+          <button class="tool-btn primary-btn" onclick="switchTab('tab-endings')">進入第六階段：十二結局與後記 ▶</button>
+        </div>
+
+        <!-- 步驟一：換座與小劇場 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>一、換座提醒 ＆ 元宵夜成都皇宮小劇場（注意中段切歌！）</span>
+            <div>
+              <span class="bgm-cue" data-bgm="chushibiao">🎵 讀本過場：《出師表》</span>
+              <span class="bgm-cue" data-bgm="andu">🎵 前半：《暗度陳倉》</span>
+              <span class="bgm-cue" data-bgm="chuzheng">🎵 諸葛瞻現身切：《出征》</span>
+            </div>
+          </div>
+
+          <div style="background:rgba(245,101,101,0.15);border:1px solid var(--danger);padding:0.75rem 1rem;border-radius:6px;margin-bottom:0.85rem;">
+            <b class="warn-line">🔄 必做動作：玩家閱讀完第四幕至小劇場後，示意【鍾會】與【蔣舒】調換座位！</b><br/>
+            <span>確保 <b>鍾會陣營（鍾會、諸葛瞻、趙統）</b>坐在一邊；<b>司馬陣營（鄧艾、蔣舒、夏侯和）</b>坐在另一邊！</span>
+          </div>
+
+          <div class="script-box">
+            <p class="dm-line"><b>過場話術（DM）：</b>諸位既都到齊了，那宴席便也就要開始了。（切換 BGM：《暗度陳倉》）</p>
+            <p class="dm-line"><b>旁白（DM）：</b>正月十五，元宵佳節之夜，本該是其樂融融的團圓之時，可在這肅穆深深的成都皇宮之中，卻是暗潮洶湧。桌上的美酒佳餚，不知是不合胃口，亦或是各懷心思，幾乎所有人都察覺出了這詭異的氣氛，似是等待著什麼。</p>
+            <p class="player-line"><b>鍾會：</b>「諸位可知我邀請你們前來有什麼目的嗎？」</p>
+            <p class="dm-line"><b>旁白（DM）：</b>鍾會話音剛落，隨著他手中的酒杯同時砸地為號，姜維領著一隊衛兵便殺入了殿中。</p>
+            <p class="player-line"><b>夏侯和：</b>「鍾司徒，你想做什麼？」</p>
+            <p class="player-line"><b>鍾會：</b>「諸位大人！我這裡有太后在臨終前託付給我的遺命詔書。太后命我統帥伐蜀兵馬，便是為了有朝一日能討伐弒君逆賊司馬昭。鍾會雖然不才，但也是忠義著稱的潁川鍾家之後，只有奉詔討賊，才能對得起先父的名聲。就請諸位忠義之士，在此畫押盟誓，共討國賊！」</p>
+            <p class="dm-line"><b>旁白（DM）：</b>在場之人聞言大驚失色，沒有人敢輕舉妄動，而夏侯和義憤填膺，第一個站出來怒斥道：</p>
+            <p class="player-line"><b>夏侯和：</b>「誰不知道你鍾會善於模仿筆跡，恐怕這只是你造反的藉口吧！我們這些人可都是司馬家的親信，洛陽還有我們的家屬為質，我們絕不會跟著你胡作非為！諸位大人也可想清楚了！」</p>
+            <p class="player-line"><b>鍾會：</b>「你們夏侯家死的死，叛的叛，你孤家寡人哪來的家眷？」</p>
+            <p class="dm-line"><b>旁白（DM）：</b>雖然鍾會駁斥了夏侯和，但是殿中其他的魏將卻在夏侯和的提醒下，堅定了決心，紛紛表示拒絕畫押，寧死不參與鍾會的行動。</p>
+            <p class="player-line"><b>蔣舒：</b>「我也拒絕，我絕不會讓你在成都妄起兵戈！」</p>
+            <p class="player-line"><b>趙統：</b>「閉嘴，你這叛徒還有臉誇誇其談！好啊！你們都不想活了是吧，鍾司徒，請您下令讓我把他們都砍了！」</p>
+            <p class="player-line"><b>鍾會：</b>「慢...我再想想。」</p>
+            <p class="dm-line"><b>旁白（DM）：</b>見鍾會猶猶豫豫，連姜維也在勸說鍾會，勿要遲疑，盡快將不服從之人一併除掉，而就在這時，一年邁的身影從無人的角落中緩緩走出，厲聲呵斥道：</p>
+            <p class="player-line"><b>鄧艾：</b>「哈哈哈，鍾會小兒，你倉皇起事，只怕是擔心沒有了大魏將官的協助，控制不了城外的二十萬大軍，反受蜀人制約吧！你這逆賊，反意昭然若揭，還敢誣陷我有異心！」</p>
+            <p class="player-line"><b>鍾會：</b>「鄧艾？你不是被押解回京了嗎！怎麼在這裡！」</p>
+            <p class="player-line"><b>鄧艾：</b>「老夫九死一生回來，就是為了洗刷冤屈，待我擒住你，定要你生不如死！」</p>
+            <p class="dm-line"><b>旁白（DM）：</b>霎那間，趙統身後一名不起眼的衛兵「王富」，摘下了遮掩束髮的頭盔，露出的，卻是諸葛瞻殺氣騰騰的面龐！</p>
+            <p class="player-line"><b>諸葛瞻：</b>「鄧艾狗賊，我恨不能將你千刀萬剮！你的死期也不遠了！」</p>
+            <p class="player-line"><b>鄧艾：</b>「你居然沒死？」</p>
+            <p class="player-line"><b>諸葛瞻：</b>「我怎麼會比你這狗賊先死？」</p>
+            <div style="margin:0.5rem 0;">
+              <span class="bgm-cue" data-bgm="chuzheng">🎵 【！！立即切換 BGM：《出征》！！】</span>
+            </div>
+            <p class="dm-line"><b>旁白（DM）：</b>鄧艾與諸葛瞻的先後現身，使場面混亂不堪，姜維當機立斷，不顧彷徨的鍾會，正欲下令將不服從的魏將殺死，卻忽聞殿外傳令兵來稟：「報——城外瘋傳鍾司徒要起兵謀反，坑殺魏軍，二十萬魏軍群情激奮，已經向成都攻殺而來了，不少將領的親衛兵，也都已經趁亂殺入城中！」</p>
+            <p class="player-line"><b>鄧艾：</b>「來得正好！待我率領親兵作戰，將你們一一拿下！」</p>
+            <p class="player-line"><b>夏侯和：</b>「鍾會，你這在世張良的如意算盤可要落空了。方才不聽姜維勸誡，現在我們的親兵已至，你可來不及殺我們了！」</p>
+            <p class="dm-line"><b>旁白＆姜維（DM）：</b>形勢急轉直下，但見姜維縱身上馬，喊道：<b>「仍有機會，還不到放棄的時候，我即刻領兵守住城門，只要你們能控制住城內的局勢，到時城外的騷動自可平息。」</b>隨後他率軍殺出了宮門，身姿如永晝的業火逐熄，終是沒於夜色之中。所有人都明白，二十萬魏軍不過如無頭蒼蠅，群龍無首，而能執掌他們的，便是這在這場亂局中活下來的，真正的——（示意眾人一起念出）</p>
+            <p class="warn-line" style="font-size:1.1rem;">眾人齊喊：「成都之主！」</p>
+          </div>
+        </div>
+
+        <!-- 官方 10.27 成都之戰核心規則 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🔥</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 成都之戰核心鐵律 ＆ 三十六計出牌規範</div>
+              <div class="dm-tip-desc">九宮格版圖、雙糧倉機制、出牌張數限制與怒氣大戰三十六計冷卻規則</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>座位調換：</b>開局前【鍾會】與【蔣舒】調換座位（符合成都戰役陣營互動）。</div>
+            <div class="dm-tip-chip"><b>出牌限制：</b>進入一次區域大戰時，每名玩家面前<b>最多蓋 1 張三十六計</b>（除蔣舒特定覺醒可蓋 2 張）。</div>
+            <div class="dm-tip-chip"><b>三十六計冷卻：</b>怒氣發起的大戰所使用的三十六計，在該輪全面大戰結束前不冷卻；《成都之戰·終》直接沒收。</div>
+            <div class="dm-tip-chip"><b>號碼牌5/6勘誤：</b>「任意」指不需要部隊在旁邊即可建造/搶奪，但<b>無法在主城區進行建造和搶奪</b>（QA#38）。</div>
+          </div>
+        </div>
+
+        <!-- 步驟二：成都之戰規則核心與開局準備 -->
+        <div class="card">
+          <div class="card-title">
+            <span>二、成都之戰核心規則與開局 6 步準備</span>
+            <div>
+              <span class="bgm-cue" data-bgm="duizhi">🎵 規則講解：《兩軍對峙》</span>
+              <span class="bgm-cue" data-bgm="duju">🎵 正式開局：《賭局》</span>
+              <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_20.jpg" data-caption="成都之戰大機制地圖">查看大機制地圖</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="font-size:0.88rem;">
+            <div style="background:rgba(0,0,0,0.3);padding:0.9rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">🏰 大機制七大核心變化</h4>
+              <ol style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.32rem;">
+                <li><b>最終勝利條件：</b><code>最終聲望 × 所擁有區域數量</code>（最高者勝；哪怕200萬聲望但0區域也是0分！同陣營間聲望、區域、分數皆<b>不相加、不可贈予</b>）。</li>
+                <li><b>旗幟＝軍營，旗幟≠旗子：</b>「旗幟」代表建築（大機制<b>建造無數量上限</b>）；「旗子」插在自己面前底座代表所屬陣營（司馬陣營發黑旗，鍾會陣營發鍾會色旗；覺醒前每人有1次改旗子顏色的機會，加入他人陣營需該陣營最高聲望者同意）。</li>
+                <li><b>九宮格鄰格：</b>大機制鄰格為<b>四周九宮格（走路可斜走、兵法與攻擊可斜打）</b>！最正中間的一格<b>既為丘陵又為森林</b>（注：建旗幟/升旗幟仍需部隊在緊鄰的4個格子，見QA#57）。</li>
+                <li><b>雙糧倉（黑糧＆白糧）：</b>上限各 12。黑糧用於建旗、兵法、技能、武將/主角主動攻擊；<b>白糧僅供三十六計盲拍比拼</b>。每次領糧時玩家自選要幾黑幾白（第1大回合詢問，之後玩家主動告知）。</li>
+                <li><b>休整獎勵看總等級凹槽：</b>看「兵區」、「糧區」、「主城區」的旗幟總等級凹槽領取（0~1級有保底），最後一行看<b>所有區域旗幟總數量（面數）</b>領取兵法。</li>
+                <li><b>區域擁有權與佔領獎勵：</b>每當 <b>6號玩家行動結束</b> ＆ <b>時間軌「戰」字格結算後</b>，各區旗幟總等級最高者在該區底座插上<b>自己顏色的旗子</b>（僅結算擁有權）；每個大回合開始前（1號行動前）發放佔領獎勵：<b>東門2兵、西門2兵、南門2糧、北門2糧、主城區2兵+2糧</b>（大機制無每大回合每人+1聲望）。</li>
+                <li><b>武將與主角主動攻擊：</b>主角與武將皆有血量（可被兵法打），攻擊距離皆為 1（所在格或九宮鄰格）。<b>自己回合隨時</b>，主角、武將1、武將2 可各消耗 <b>3黑糧</b> 攻擊一次：投擲「攻擊力」顆 0/1/2 骰，幾個 <code>0</code> 造成幾點傷害，<b>一個 0 都沒有也保底 1 點傷害</b>！</li>
+              </ol>
+            </div>
+
+            <div style="background:rgba(0,0,0,0.3);padding:0.9rem;border-radius:6px;">
+              <h4 style="color:var(--gold-bright);margin-bottom:0.4rem;">🚀 開局正式準備 6 步流程</h4>
+              <ol style="padding-left:1.2rem;display:flex;flex-direction:column;gap:0.35rem;">
+                <li><b>① 旗幟減半繼承與放置：</b>將第二幕剩餘軍營總等級減半（向上取整，不超過3級視為1面旗幟，如4級=1面3級+1面1級）。聲望由高到低依次放置於<b>除主城區外</b>的任意建造點（若有多面旗幟，一輪只放1面，全部放完一輪再放第2面）。</li>
+                <li><b>② 主角部隊放置：</b>聲望由高到低放置於<b>除主城區外</b>的任意格（之後主角若被打下場，重派佔一整個派遣輪，同樣可派往除主城區外任意格並回滿血）。</li>
+                <li><b>③ 發放初始物資：</b>每人發放 <b>2 糧草（固定黑糧）＋ 1 兵種卡</b>（只發一次！）。</li>
+                <li><b>④ 選擇成都號碼牌：</b>聲望由高到低選 1~6 號牌。<br/>
+                  <span class="warn-line">⚠️ 務必提前告知：5號牌（免費搶奪或建設任意1級旗幟）與 6號牌（免費建設任意2級旗幟）雖無需部隊在旁，但<b>絕不可在【主城區】使用</b>！</span>
+                </li>
+                <li><b>⑤ 擺放第一輪時間軌事件卡：</b>前3張固定順序為：<b>《抵達者插旗或升旗(需部隊在旁)》→《抵達者自毀旗幟》→《抵達者為其餘玩家各升一級旗幟(不可用丹書鐵券，優先升可升的)》</b>；後3張為<b>《東、北》→《西、南》→《主城區》</b>。</li>
+                <li><b>⑥ 抽取武將卡：</b>將第二、三幕獲得的招募令全部抽完。<b>鍾會/諸葛瞻/趙統 固定抽【漢武將】；鄧艾/蔣舒/夏侯和 固定抽【魏武將】</b>（之後無論覺醒陣營如何變化仍按此抽）。<b>先抽《高級武將招募令》（抽出時將該卡池 9 張藍卡全部剔除！）</b>，抽完再把藍卡放回抽普通招募令。</li>
+              </ol>
+            </div>
+          </div>
+        </div>
+
+        <!-- 步驟三：三十六計與三輪全面大戰事件卡 -->
+        <div class="grid-2">
+          <div class="card gold-border">
+            <div class="card-title">
+              <span>📜 三十六計結算順序與白糧盲拍指南</span>
+              <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_8.jpg" data-caption="通用三十六計卡">查看三十六計卡面</button>
+            </div>
+            <div style="font-size:0.86rem;margin-bottom:0.65rem;">
+              • 進入區域大戰時，凡在該區域<b>有部隊</b>（覺醒後<b>有旗幟或部隊皆可</b>；區域僅1人也可發動）的玩家，同時在面前蓋下 1 張三十六計（不用者蓋指南）。<br/>
+              • DM 按 <b>(1)滅敵計 → (2)搶奪計 → (3)互換計 → (4)森林計 → (5)丘陵計</b> 順序喊翻牌結算。<br/>
+              • <b class="warn-line">撞計盲拍：</b>多人翻開同一計謀時，右手握白糧，DM 喊「3、2、1」同時張開右手，<b>白糧多者發動成功</b>（平手比聲望）。<b>無論成敗，所握白糧全部上交 DM，且該計謀進入冷卻（上交DM保管）</b>，直到該輪全面大戰（5個區域全部結算完）才歸還！<br/>
+              • <b class="warn-line">⚠️ 第三輪不歸還：</b>第二輪全面大戰結束後到《成都之戰·終》期間使用的三十六計，用完直接沒收，進入《成都之戰·終》時不再歸還！
+            </div>
+            <table class="data-table" style="font-size:0.82rem;">
+              <thead>
+                <tr>
+                  <th>順序與計謀</th>
+                  <th>通用版效果與注意</th>
+                  <th>鄧艾【千古無雙】專屬版</th>
+                </tr>
+              </thead>
+              <tbody>
+                <script>
+                  document.write(
+                    window.QISHAN_DATA.strategies
+                      .map(
+                        (s) => `
+                      <tr>
+                        <td><b style="color:var(--gold-bright);">${s.name}</b></td>
+                        <td>${s.normal}</td>
+                        <td style="color:#d6bcfa;">${s.dengai}</td>
+                      </tr>
+                    `
+                      )
+                      .join("")
+                  );
+                </script>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>⏱️ 三輪全面大戰時間軌事件卡與清場規則</span>
+              <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_18.jpg" data-caption="大機制時間軌事件卡">查看19張事件卡</button>
+            </div>
+            <div style="font-size:0.86rem;display:flex;flex-direction:column;gap:0.65rem;">
+              <div style="background:rgba(0,0,0,0.3);padding:0.7rem;border-radius:6px;border-left:3px solid var(--gold-primary);">
+                <div style="display:flex;justify-content:space-between;">
+                  <b>第一輪全面大戰（第 1~6 格）</b>
+                  <span class="bgm-cue" data-bgm="shibazhen" style="margin:0;">🎵 《十八鎮諸侯展軍威》</span>
+                </div>
+                <div>• 前3格固定：《插旗或升旗》→《自毀旗幟》→《為其餘玩家各升一級旗幟》</div>
+                <div>• 後3格大戰：《東、北》（抵達者定先後）→《西、南》→《主城區》</div>
+                <div class="warn-line">👉 第一輪結束後：①全場所有「兵種部隊」下場，每支 +1 聲望（武將與主角不下場）；②歸還冷卻的三十六計；③發放《覺醒提示》開啟覺醒與 1分鐘沙漏⏳！</div>
+              </div>
+
+              <div style="background:rgba(0,0,0,0.3);padding:0.7rem;border-radius:6px;border-left:3px solid var(--wei-color);">
+                <div style="display:flex;justify-content:space-between;">
+                  <b>第二輪全面大戰（第 7~12 格）</b>
+                  <span class="bgm-cue" data-bgm="qiaoting" style="margin:0;">🎵 《江湖橋亭之戰1》</span>
+                </div>
+                <div>• 事件含：《奪旗(兩級內，需部隊在旁)》、《抵達者旗幟送給下一順位》等（由上一階段抵達者安排順序）</div>
+                <div>• 後3格大戰：《西、北》→《東、南》→《主城區》</div>
+                <div class="warn-line">👉 第二輪結束後：①全場所有「兵種部隊」下場，每支 +1 聲望；②歸還冷卻的三十六計；③拿出「戰成都行動軌道·二」替換「軌道·一」，正常軌道指示物全部歸位原點（覺醒軌道保持原樣不動）！</div>
+              </div>
+
+              <div style="background:rgba(0,0,0,0.3);padding:0.7rem;border-radius:6px;border-left:3px solid var(--shu-color);">
+                <div style="display:flex;justify-content:space-between;">
+                  <b>第三輪全面大戰（第 13~18 格）</b>
+                  <span class="bgm-cue" data-bgm="jiangfu" style="margin:0;">🎵 《江湖將府之戰1》</span>
+                </div>
+                <div>• 含《奪旗(任意等級，需部隊在旁)》等，但<b class="warn-line">倒數第二張固定為《除你之外所有人自毀旗幟(聲望高到低自選摧毀)》，最後一張固定為《成都之戰·終》</b>！</div>
+                <div class="warn-line">👉 提醒玩家：進入第三輪後使用的三十六計不再歸還；且《成都之戰·終》結算後場上兵種部隊不再換聲望！</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 官方 10.27 武將抽取與覺醒要點 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🛡️</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 武將抽取順序 ＆ 覺醒軌道鐵律</div>
+              <div class="dm-tip-desc">先抽高級令（先剔除藍卡）、覺醒扣20聲望、先做覺醒軌1件事後做正常軌2件事</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>武將抽牌順序：</b>抽高級令前，<b>必須先剔除 9 張藍卡</b>！抽完高級令後，再放回藍卡給普通令抽。</div>
+            <div class="dm-tip-chip"><b>覺醒行動順序：</b>每回合必須<b>「先做覺醒軌道 1 件事，再做正常軌道 2 件事」</b>，兩軌道行動數字互不影響！</div>
+            <div class="dm-tip-chip"><b>強制覺醒：</b>未覺醒玩家在進入《成都之戰·終》時強制覺醒，同樣扣除 <b>20 聲望</b>。</div>
+            <div class="dm-tip-chip"><b>怒氣空降：</b>進入《成都之戰·終》時，剩餘每 1 點怒氣提供 1 支任意兵種部隊空降任意位置（含主城區）！</div>
+          </div>
+        </div>
+
+        <!-- 步驟四：角色覺醒完整速查 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>🔥 三、角色覺醒完整台詞、技能與夏侯霸彩蛋速查</span>
+            <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_7.jpg" data-caption="角色覺醒卡 1-9">查看 9 張覺醒卡原圖</button>
+          </div>
+          <div style="background:rgba(212,175,106,0.1);padding:0.75rem 1rem;border-radius:6px;margin-bottom:1rem;font-size:0.88rem;">
+            <b>《覺醒提示》7 條核心規則（第一輪全面大戰結束後分發給 6 位玩家）：</b><br/>
+            1. 覺醒後獲得<b>專屬覺醒軌道</b>，每回合<b>必須先做覺醒軌道的 1 件事，再做正常軌道的 2 件事</b>，兩軌道行動數字互不影響（例：可先在覺醒軌做4派遣，再回正常軌做1軍營）。<br/>
+            2. 覺醒軌道回到原點時同樣會推進大時間軸，但<b>推進時間軸時不影響接下來繼續做正常軌道的 2 件事</b>（單人單回合最多可連推兩次時間軸！）。覺醒軌行動點同樣可配合 5 怒氣發起大戰（QA#50）。<br/>
+            3. 覺醒隨時可進行（包括大戰結算前，每次大戰前 DM 需詢問參與該區大戰的未覺醒玩家是否覺醒；<b>但不可在結算時背刺</b>）。覺醒扣除 <b>20 聲望</b>，公開覺醒技能並選定最終旗子志向（不可再更改）。<br/>
+            4. 覺醒後，大戰區域只要擁有你的<b>「旗幟」或「部隊」</b>都可以參與三十六計比拼！
+          </div>
+          <div id="awakeningReferenceContainer" class="grid-2"></div>
+        </div>
+
+        <!-- 官方 10.27 決戰結算與勝負算法 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🏆</span>
+            <div>
+              <div class="dm-tip-title">官方 10.27 《成都之戰·終》結算流程與勝負算法</div>
+              <div class="dm-tip-desc">主城區首位結算、外圈四門選定順位、最終聲望 × 區域數總分公式</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>主城區永遠第一結算：</b>外圈四門由當前最高聲望玩家自選順序（此順序即平局權重順序）。</div>
+            <div class="dm-tip-chip"><b>最終得分算法：</b>最終總分 = <b>最終聲望 × 所佔領區域數量</b>（若擁有 0 個區域，總分為 0！最高分者為成都之主）。</div>
+            <div class="dm-tip-chip"><b>旗幟所有權：</b>所有插上的旗子都是<b>個人旗幟</b>，陣營間區域不疊加、不可贈予（QA#10）。</div>
+          </div>
+        </div>
+
+        <!-- 步驟五：成都之戰·終 8 步流程與最終計分榜 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>👑 四、《成都之戰·終》8 步決戰流程 ＆ 最終得分排行榜</span>
+            <span class="bgm-cue" data-bgm="dianguang">🎵 切換 BGM：《戰·電光石火》</span>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <h4 style="color:var(--gold-bright);margin-bottom:0.5rem;">📋 《成都之戰·終》標準 8 步結算清單</h4>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>① 未覺醒者強制覺醒：</b>此時尚未覺醒的玩家強制覺醒，扣除 <b>20 聲望</b>，分發並宣讀覺醒技能與志向陣營。</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>② 主角部隊放置及移動：</b>聲望由高到低，場下主角直接上場、場上主角可移動去往<b>任意區域（包括主城區！）</b>，且<b>所有主角血量回滿至當前等級上限</b>！</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>③ 怒氣轉化空降部隊：</b>聲望由高到低，將剩餘的每 1 點怒氣轉化為 1 支<b>任意兵種部隊</b>，空降至戰場任意位置（<b>包括主城區</b>，不可超出單格部隊上限；此後大戰掉旗不再結算怒氣）。</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>④ 決定外圈結算順序：</b>由<b>此時場上聲望最高的玩家</b>決定外圈四門從哪個門開始打，以及順時針還是逆時針（此順序同時作為最終平手時的區域權重順序！）。</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>⑤ 主城區大戰結算：</b>主城區永遠第一個結算（優先結算標註「大戰前」的覺醒技能 → 三十六計比拼 → 總戰力結算 → 非勝者陣營旗幟降級）。</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>⑥ 主城區插旗儀式：</b>確認最終主城區擁有權（旗幟總等級最高者），將其個人顏色旗子插上主城區底座並請玩家出列（儀式感拉滿）！</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>⑦ 外圈四門依次結算：</b>按步驟④決定的順序依次結算東南西北四門並確認各區最終插旗擁有權。</span>
+              </label>
+              <label class="check-item" onclick="this.classList.toggle('checked')">
+                <input type="checkbox" />
+                <span><b>⑧ 決出成都之主：</b>計算 <code>最終聲望 × 所擁有區域數量</code>（本輪結束兵種部隊不換聲望），恭喜最高分者成為<b>「成都之主」</b>！</span>
+              </label>
+            </div>
+
+            <!-- 最終分數與平手權重自動計算表 -->
+            <div style="background:rgba(0,0,0,0.35);padding:1rem;border-radius:8px;border:1px solid var(--border-gold);">
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.65rem;flex-wrap:wrap;gap:0.5rem;">
+                <h4 style="color:var(--gold-bright);">🏆 成都之主即時排行榜（連動電子白板）</h4>
+                <div style="font-size:0.8rem;">
+                  平手權重順序：
+                  <select onchange="updateTieBreakerOrder(this.value)" style="padding:0.2rem 0.4rem;font-size:0.78rem;">
+                    <option value="東-南-西-北">主城區 ＞ 東-南-西-北</option>
+                    <option value="東-北-西-南">主城區 ＞ 東-北-西-南</option>
+                    <option value="南-西-北-東">主城區 ＞ 南-西-北-東</option>
+                    <option value="南-東-北-西">主城區 ＞ 南-東-北-西</option>
+                    <option value="西-北-東-南">主城區 ＞ 西-北-東-南</option>
+                    <option value="西-南-東-北">主城區 ＞ 西-南-東-北</option>
+                    <option value="北-東-南-西">主城區 ＞ 北-東-南-西</option>
+                    <option value="北-西-南-東">主城區 ＞ 北-西-南-東</option>
+                  </select>
+                </div>
+              </div>
+              <table class="data-table" style="font-size:0.86rem;">
+                <thead>
+                  <tr>
+                    <th>名次</th>
+                    <th>角色</th>
+                    <th>最終聲望</th>
+                    <th>佔領區域</th>
+                    <th>最終總分</th>
+                  </tr>
+                </thead>
+                <tbody id="finalScoreTableBody"></tbody>
+              </table>
+              <div style="font-size:0.78rem;color:var(--text-muted);margin-top:0.55rem;">
+                💡 提示：在右側「電子白板」底部選擇五個區域（主城區/東/西/南/北）的佔領者，此處排行榜與平手權重將自動即時更新！
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 6: 六、十二結局與說書人後記
+           ============================================================ -->
+      <section id="tab-endings" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>📜 六、十二結局全文與說書人後記《天之痕》</h2>
+            <p class="section-subtitle">按成都之主與覺醒路線一鍵篩選對應結局，以及最終章姜維悲壯收尾與南中彩蛋</p>
+          </div>
+        </div>
+
+        <!-- 12 結局篩選與閱讀 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>📖 十二結局快速定位與全文檢視</span>
+            <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+              <span class="bgm-cue" data-bgm="krone" style="margin:0;">🎵 切換 BGM：《krOne》</span>
+              <select id="endingWinnerFilter" onchange="renderEndingsSection()">
+                <option value="ALL">顯示全部 12 個結局</option>
+                <option value="趙統">👑 趙統 獲勝（結局 1、2）</option>
+                <option value="夏侯和">👑 夏侯和 獲勝（結局 3）</option>
+                <option value="鍾會">👑 鍾會 獲勝（結局 4）</option>
+                <option value="蔣舒">👑 蔣舒 獲勝（結局 5、6、7）</option>
+                <option value="鄧艾">👑 鄧艾 獲勝（結局 8、9、10）</option>
+                <option value="諸葛瞻">👑 諸葛瞻 獲勝（結局 11、12）</option>
+              </select>
+            </div>
+          </div>
+          <p style="font-size:0.88rem;color:var(--text-muted);margin-bottom:0.85rem;">
+            💡 <b>DM 提示：</b>只要是司馬家獲得勝利（結局5、6、8），走向都會貼近歷史結局（鄧艾成為司馬家棄子冤死）。但<b>【結局 9：鄧士載三百越八千】</b>是作者對鄧艾悲慘歷史結局的逆天改命版改編，若鄧艾玩家對自己獲勝後的歷史結局不滿意，可將結局 9 一併分享給他！
+          </p>
+          <div id="endingsContainer"></div>
+        </div>
+
+        <!-- 13. 後記：說書人收尾 -->
+        <div class="card gold-border">
+          <div class="card-title">
+            <span>🎭 13. 後記：說書人首尾呼應收尾（全劇靈魂點睛之筆）</span>
+            <span class="bgm-cue" data-bgm="tianzhihan">🎵 切換 BGM：《天之痕鋼琴版》</span>
+          </div>
+          <p class="warn-line" style="font-size:0.88rem;margin-bottom:0.5rem;">
+            📌 在玩家都看完結局後，DM 再次變回開場時「說書人」的姿態出場收尾：
+          </p>
+          <div class="script-box" style="font-family:var(--font-serif);font-size:1.05rem;line-height:1.95;">
+            <p class="dm-line">諸位，這最終所有人的結局之中，似乎少了那麼一個人的身影？（可等玩家先說出姜維）</p>
+            <p class="dm-line">對，你們的良師益友（看向蜀漢三人和鍾會），你們的一生之敵（看向夏侯和、鄧艾）……<b>姜維</b>。</p>
+            <p class="dm-line">或許我不說，你們應當能猜得到，姜維究竟魂歸何處了。</p>
+            <p class="dm-line">當那支他曾在劍閣外抵禦許久的二十萬大軍，再一次兵臨城下時，他知道，或許今夜，將是他最後一次報答丞相之恩了。</p>
+            <p class="dm-line">六十二歲的姜維，苦戰至黎明，終是流乾血淚，在那微末的晨曦中，他彷彿看見了自己二十七歲時，丞相那道熟悉的身影來迎。</p>
+            <p class="dm-line">他痛哭流涕，悔恨自己的無能為力。是北伐無功，是亡國之痛，是奮鬥了一生，在生命的盡頭，仍尋不見「還於舊都」的大漢。</p>
+            <p class="dm-line">這三十多年來，他為了興復漢室的理想，大大小小的進行了十一次北伐，那些在史書中，僅是隻言片語的點到為止，卻實難想像，其中歲月征途的瀝血艱辛。</p>
+            <p class="dm-line">面對「戰則亡，不戰亦亡」的必死局面，姜維從未選擇妥協與放棄，無論千夫所指，就算四面楚歌，他幾近偏執的在如此漫長的人生中，為了那根本看不見希望的理想，不斷與天命抗爭，猶如他的恩師——諸葛丞相。</p>
+            <p class="dm-line">再沒有人知道，亡國境地之下，姜維絕望地說出：聯合鍾會，反攻曹魏的「復國大計」時，心中幾成把握，或許一生縱貫沙場的他最為清楚，成功的可能微乎其微。可他還是在國君劉禪都已隨波逐流的情況下，毅然決然放棄了投降後的榮華富貴，甘冒死無葬身之地的風險，搏那一息轉瞬的國祚。</p>
+            <p class="dm-line">終是天命難違！飛蛾撲火！</p>
+            <p class="dm-line"><b>「此計不成，乃天命也！」</b></p>
+            <p class="dm-line">伯約死，漢祚終！</p>
+            <p class="dm-line">直到千百年後的今天，當後人翻閱史料，那句姜維寫給劉禪的絕筆信中所書：</p>
+            <p class="dm-line"><b>「願陛下忍數日之辱，臣欲使社稷危而復安，日月幽而復明。」</b>依舊令人不禁潸然。</p>
+            <p class="dm-line">2017 年 12 月 6 日，西成高鐵全線通車運營，並為紀念蜀漢，將票價永遠定格在了 <b>263 元</b>。（263 年，蜀漢亡國。）</p>
+            <p class="dm-line">三年後，天水市的有軌電車通運，取名：<b>伯約號</b>。</p>
+            <p class="dm-line">歷史的浪漫，就算相隔千年，依然書不盡意，好似那風骨氣息的綿延不絕。如今，成都到西安最快的列車只要三個小時車程，可這卻是諸葛丞相與姜維，終其一生都無法觸及的悔恨。</p>
+            <p class="dm-line">在季漢歸於塵土的百世千秋裡，我們銘記的，除了五虎上將的忠勇桀驁、諸葛丞相的公正高潔之外，還有那一幕幕慷慨悲壯的遠征，那孤獨落寞的守望，以及...曾經天水城下，意氣風發的麒麟兒，對著趙雲喊道：</p>
+            <p class="dm-line" style="font-size:1.2rem;color:var(--gold-bright);"><b>「老將軍，可知天水姜伯約！」</b></p>
+            <p class="warn-line">（一語言畢，高亢離場）：感謝大家體驗今天的劇本，我是 DM ___，《祁山 2》的故事落下帷幕！</p>
+          </div>
+
+          <div style="background:rgba(72,187,120,0.12);border:1px solid var(--success);padding:0.85rem 1rem;border-radius:6px;margin-top:1rem;font-size:0.9rem;">
+            <b style="color:#9ae6b4;">🌿 復盤彩蛋（姜維的另一結局）：</b><br/>
+            在趙統的劇本中，趙統有奉命向南中請求援軍。在最後時刻，<b>孟琰與柳絮</b>（《祁山1》中的兩位角色，柳絮為姜維的妻子）率南中部眾將孤身奮戰的姜維救下，此後姜維與柳絮夫妻團聚，終老於南中。雖然以姜維執著的性格，只要他還活著必會為了蜀漢大業奮鬥至最後一刻，但作者還是希望在彩蛋之中，讓姜維有一個幸福美滿的結局——<b>「將軍，這一生，您辛苦了！」</b>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           TAB 7: 七、30 武將與專屬卡圖鑑
+           ============================================================ -->
+      <section id="tab-generals" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>🛡️ 七、30 武將與專屬覺醒卡速查圖鑑</h2>
+            <p class="section-subtitle">漢武將 15 名 ＋ 魏武將 15 名 ＋ 譙雪，支援關鍵字、陣營、品級即時過濾與勘誤提醒</p>
+          </div>
+          <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+            <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_4.jpg" data-caption="漢武將卡面 1-15">查看漢武將原圖</button>
+            <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_5.jpg" data-caption="魏武將卡面 16-30">查看魏武將原圖</button>
+            <button class="tool-btn" data-lightbox="assets/pdf_imgs/img_16.jpg" data-caption="蔣舒專屬武將：譙雪">查看譙雪原圖</button>
+          </div>
+        </div>
+
+        <!-- 官方 10.27 武將重大勘誤與彩蛋提示 -->
+        <div class="dm-tip-banner" style="border-left:4px solid #fc8181;">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon" style="color:#fc8181;">⚠️</span>
+            <div>
+              <div class="dm-tip-title" style="color:#feb2b2;">官方 10.27 武將重大勘誤 ＆ 爭議判定清單</div>
+              <div class="dm-tip-desc">邱建面板數值勘誤為 6/6、諸葛瞻攻擊上限、夏侯和目標限制、大機制兵法傷主角</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip" style="background:rgba(229,62,62,0.15);border-color:#fc8181;"><b>【邱建重大勘誤】：</b>面板由原印刷「3攻4血」修正為 <b>6 攻 6 血</b>！技能影響所在格內全部隊（包括自身與敵軍）。</div>
+            <div class="dm-tip-chip"><b>【諸葛瞻加攻上限】：</b>額外加攻上限為 <b>+6</b>（最高 12 攻），不可無限疊加。</div>
+            <div class="dm-tip-chip"><b>【夏侯和技能目標】：</b>夏侯和技能只可轉換「兵種部隊」，<b>不可對武將部隊使用</b>。</div>
+            <div class="dm-tip-chip"><b>【兵法攻擊主角】：</b>第四幕大機制中，兵法可正常對「武將部隊」與「主角部隊」造成傷害。</div>
+          </div>
+        </div>
+
+        <div class="card gold-border" style="padding:0.9rem 1.1rem;">
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="generalSearchInput" placeholder="🔍 搜尋武將姓名、技能關鍵字（如：邱建、楊欣、離間、打斷）..." style="flex:1;min-width:220px;" oninput="renderGeneralsList()" />
+            <select id="generalFactionFilter" onchange="renderGeneralsList()">
+              <option value="ALL">全部卡池（漢 + 魏 + 專屬）</option>
+              <option value="漢">🔴 漢武將卡池（鍾會/諸葛瞻/趙統抽）</option>
+              <option value="魏">🔵 魏武將卡池（夏侯和/鄧艾/蔣舒抽）</option>
+              <option value="專屬">🟡 覺醒專屬武將</option>
+            </select>
+            <select id="generalRarityFilter" onchange="renderGeneralsList()">
+              <option value="ALL">全部品級（紅/黃/藍）</option>
+              <option value="紅卡">紅卡 (SP頂階)</option>
+              <option value="黃卡">黃卡 (高階)</option>
+              <option value="藍卡">藍卡 (高級招募令需剔除)</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="generalsGrid" class="grid-2"></div>
+      </section>
+
+      <!-- ============================================================
+           TAB 8: 八、57 題官方疑難解答與勘誤庫
+           ============================================================ -->
+      <section id="tab-qa" class="tab-section">
+        <div class="section-header">
+          <div>
+            <h2>❓ 八、57 題官方疑難解答與勘誤速查庫</h2>
+            <p class="section-subtitle">完整收錄《手冊補充疑難解答.docx》全部 57 題與 12 張官方圖解，支援即時關鍵字檢索</p>
+          </div>
+          <span id="qaCountBadge" class="badge badge-solo" style="font-size:0.9rem;padding:0.35rem 0.75rem;">顯示 57 / 57 題</span>
+        </div>
+
+        <!-- 官方 10.27 直播答疑全輯 -->
+        <div class="dm-tip-banner">
+          <div class="dm-tip-header">
+            <span class="dm-tip-icon">🎙️</span>
+            <div>
+              <div class="dm-tip-title">官方作者 86 分鐘直播深度答疑 ＆ 手冊補充 57 題權威解答</div>
+              <div class="dm-tip-desc">完整收錄作者直播與手冊補充包的所有爭議判定，輸入關鍵字可即時精準比對</div>
+            </div>
+          </div>
+          <div class="dm-tip-chips">
+            <div class="dm-tip-chip"><b>長牌平分：</b>1、2平分各得5聲望；3、4平分3~6名各得3聲望。</div>
+            <div class="dm-tip-chip"><b>怒氣發起大戰：</b>與時間軌大戰同享獎勵，獲勝者+15聲望；所用三十六計在全面大戰結束前不冷卻。</div>
+            <div class="dm-tip-chip"><b>丹書鐵券：</b>為一次性消耗品，不可免除大歷史軌道的清除剩餘行動點懲罰，不可用於升級旗幟的大事件。</div>
+          </div>
+        </div>
+
+        <div class="card gold-border" style="padding:0.9rem 1.1rem;">
+          <div style="display:flex;gap:0.75rem;flex-wrap:wrap;align-items:center;">
+            <input type="text" id="qaSearchInput" placeholder="🔍 輸入關鍵字即時搜尋（如：怒氣、截胡、烏雞、丹書鐵券、鄰格、平分、拔旗）..." style="flex:1;min-width:240px;" oninput="renderQAList()" />
+            <select id="qaCategoryFilter" onchange="renderQAList()">
+              <option value="ALL">全部分類（57題）</option>
+              <option value="通用規則">⚙️ 通用規則</option>
+              <option value="第一幕">🀄 第一幕（諸葛長牌）</option>
+              <option value="第二幕">⚔️ 第二幕（洮西之戰）</option>
+              <option value="第三幕">🎁 第三幕（尋覓良將）</option>
+              <option value="第四幕大機制">🔥 第四幕（成都之戰）</option>
+              <option value="武將與戰鬥">🛡️ 武將與戰鬥</option>
+              <option value="覺醒與陣營">✨ 覺醒與陣營</option>
+              <option value="勘誤與物料">⚠️ 勘誤與物料</option>
+              <option value="劇情彩蛋">🎭 劇情彩蛋</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="qaListContainer"></div>
+      </section>
+
+    </main>
+
+    <!-- ==================== 右側常駐：可自由伸縮＆全版切換電子白板 ==================== -->
+    <aside id="whiteboardPanel" class="whiteboard-panel">
+      <!-- 左側邊緣拖曳拉桿（滑鼠/觸控左右拖拉可自由無段調整白板寬度） -->
+      <div id="wbResizer" class="wb-resizer" title="左右拖曳可自由調整電子白板寬度（拉寬自動變雙欄/三欄並排）"></div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.35rem;border-bottom:1px solid var(--border-gold);padding-bottom:0.45rem;">
+        <div>
+          <h3 style="font-family:var(--font-serif);color:var(--gold-bright);font-size:1rem;">📋 主持人電子白板</h3>
+          <p style="font-size:0.68rem;color:var(--text-muted);">可拖拉左緣伸縮 · 後半場推薦「雙欄」或「全版」</p>
+        </div>
+        <div style="display:flex;align-items:center;gap:0.35rem;">
+          <div class="wb-size-controls" id="wbSizeControls" title="快速切換電子白板面板大小">
+            <button class="wb-size-btn active" data-size="normal" onclick="setWhiteboardSize('normal')">單欄</button>
+            <button class="wb-size-btn" data-size="wide" onclick="setWhiteboardSize('wide')">雙欄半屏</button>
+            <button class="wb-size-btn" data-size="full" onclick="setWhiteboardSize('full')">⛶ 全版白板</button>
+          </div>
+          <button class="tool-btn danger-btn" style="padding:0.2rem 0.45rem;font-size:0.7rem;" onclick="resetWhiteboard()">重置</button>
+        </div>
+      </div>
+
+      <!-- 遠端遙控玩家計分板畫面模式（預設第一幕，僅主持人可切換） -->
+      <div style="background:rgba(212,175,106,0.1);border:1px solid var(--border-gold);border-radius:6px;padding:0.4rem 0.5rem;display:flex;flex-direction:column;gap:0.3rem;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;">
+          <span style="font-size:0.74rem;color:var(--gold-bright);font-weight:800;white-space:nowrap;">📺 遙控玩家計分板幕次：</span>
+          <select id="remotePlayerViewSelect" style="flex:1;padding:0.18rem 0.35rem;font-size:0.72rem;font-weight:700;" onchange="broadcastPlayerViewMode(this.value)">
+            <option value="act1">🀄 第一幕：諸葛長牌 (預設)</option>
+            <option value="act2">⚔️ 第二幕：洮西之戰</option>
+            <option value="act3map">🎁 第三幕：良將＆說書沙盤</option>
+            <option value="act4">🔥 第四幕：成都之戰</option>
+          </select>
+        </div>
+        <div class="wb-filter-bar" id="wbPlayerViewBtns">
+          <button class="wb-filter-chip active" data-pview="act1" onclick="broadcastPlayerViewMode('act1')">🀄 切至第一幕</button>
+          <button class="wb-filter-chip" data-pview="act2" onclick="broadcastPlayerViewMode('act2')">⚔️ 切至第二幕</button>
+          <button class="wb-filter-chip" data-pview="act3map" onclick="broadcastPlayerViewMode('act3map')">🎁 切至第三幕</button>
+          <button class="wb-filter-chip" data-pview="act4" onclick="broadcastPlayerViewMode('act4')">🔥 切至第四幕</button>
+        </div>
+      </div>
+
+      <!-- 當前聲望行動／選號順位條（第二/三/四幕即時提示） -->
+      <div id="dmTurnOrderStrip" style="background:rgba(0,0,0,0.4);border:1px solid var(--border-gold);border-radius:6px;padding:0.35rem 0.5rem;font-size:0.72rem;line-height:1.45;"></div>
+
+      <!-- 角色快速定位篩選列（平板/筆電免長捲動） -->
+      <div class="wb-filter-bar" id="wbFilterBar">
+        <button class="wb-filter-chip active" data-wbchar="ALL" onclick="filterWhiteboardChar('ALL')">預設序</button>
+        <button class="wb-filter-chip" data-wbchar="SORT_REP" onclick="filterWhiteboardChar('SORT_REP')" title="依聲望由高至低排列角色卡">⚡聲望順</button>
+        <button class="wb-filter-chip" data-wbchar="zhonghui" onclick="filterWhiteboardChar('zhonghui')">鍾會</button>
+        <button class="wb-filter-chip" data-wbchar="xiahouhe" onclick="filterWhiteboardChar('xiahouhe')">夏侯</button>
+        <button class="wb-filter-chip" data-wbchar="dengai" onclick="filterWhiteboardChar('dengai')">鄧艾</button>
+        <button class="wb-filter-chip" data-wbchar="zhugezhan" onclick="filterWhiteboardChar('zhugezhan')">諸葛</button>
+        <button class="wb-filter-chip" data-wbchar="zhaotong" onclick="filterWhiteboardChar('zhaotong')">趙統</button>
+        <button class="wb-filter-chip" data-wbchar="jiangshu" onclick="filterWhiteboardChar('jiangshu')">蔣舒</button>
+      </div>
+
+      <!-- 六角色狀態卡片容器（拉寬或全版時自動轉為多欄並排） -->
+      <div id="wbCharsContainer" class="wb-chars-grid"></div>
+
+      <!-- 第四幕：成都五區佔領權登記面板 -->
+      <div class="wb-char-card" style="border-color:var(--gold-primary);">
+        <div class="wb-char-header">
+          <div class="wb-char-name">🏯 成都五區佔領權（自動算分）</div>
+        </div>
+        <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:0.35rem;">
+          6號行動結束＆大戰結束結算擁有權；大回合開始前發獎勵：
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.4rem;font-size:0.78rem;">
+          <div>
+            <label>👑 主城區 (2兵+2糧)</label>
+            <select id="regionOwner_main" style="width:100%;padding:0.2rem;" onchange="setRegionOwner('main',this.value)">
+              <option value="">-- 無主之地 --</option>
+              <option value="zhonghui">鍾會</option>
+              <option value="xiahouhe">夏侯和</option>
+              <option value="dengai">鄧艾</option>
+              <option value="zhugezhan">諸葛瞻</option>
+              <option value="zhaotong">趙統</option>
+              <option value="jiangshu">蔣舒</option>
+            </select>
+          </div>
+          <div>
+            <label>東門 (2兵)</label>
+            <select id="regionOwner_east" style="width:100%;padding:0.2rem;" onchange="setRegionOwner('east',this.value)">
+              <option value="">-- 無主之地 --</option>
+              <option value="zhonghui">鍾會</option>
+              <option value="xiahouhe">夏侯和</option>
+              <option value="dengai">鄧艾</option>
+              <option value="zhugezhan">諸葛瞻</option>
+              <option value="zhaotong">趙統</option>
+              <option value="jiangshu">蔣舒</option>
+            </select>
+          </div>
+          <div>
+            <label>西門 (2兵)</label>
+            <select id="regionOwner_west" style="width:100%;padding:0.2rem;" onchange="setRegionOwner('west',this.value)">
+              <option value="">-- 無主之地 --</option>
+              <option value="zhonghui">鍾會</option>
+              <option value="xiahouhe">夏侯和</option>
+              <option value="dengai">鄧艾</option>
+              <option value="zhugezhan">諸葛瞻</option>
+              <option value="zhaotong">趙統</option>
+              <option value="jiangshu">蔣舒</option>
+            </select>
+          </div>
+          <div>
+            <label>南門 (2糧)</label>
+            <select id="regionOwner_south" style="width:100%;padding:0.2rem;" onchange="setRegionOwner('south',this.value)">
+              <option value="">-- 無主之地 --</option>
+              <option value="zhonghui">鍾會</option>
+              <option value="xiahouhe">夏侯和</option>
+              <option value="dengai">鄧艾</option>
+              <option value="zhugezhan">諸葛瞻</option>
+              <option value="zhaotong">趙統</option>
+              <option value="jiangshu">蔣舒</option>
+            </select>
+          </div>
+          <div style="grid-column: span 2;">
+            <label>北門 (2糧)</label>
+            <select id="regionOwner_north" style="width:100%;padding:0.2rem;" onchange="setRegionOwner('north',this.value)">
+              <option value="">-- 無主之地 --</option>
+              <option value="zhonghui">鍾會</option>
+              <option value="xiahouhe">夏侯和</option>
+              <option value="dengai">鄧艾</option>
+              <option value="zhugezhan">諸葛瞻</option>
+              <option value="zhaotong">趙統</option>
+              <option value="jiangshu">蔣舒</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- ==================== 浮動工具 1：1分鐘沙漏計時器 ==================== -->
+  <div id="timerWidget" class="floating-widget">
+    <div class="widget-header">
+      <h4>⏳ 1分鐘思考沙漏計時器</h4>
+      <button class="mini-btn" onclick="toggleTimerWidget()">✕</button>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-muted);">
+      第二幕階段④ ＆ 大機制第一輪全面大戰後啟用（大戰結算時不計時）。超時每1分鐘扣1聲望。
+    </div>
+    <div id="timerDisplay" class="timer-display">01:00</div>
+    <div style="display:flex;gap:0.45rem;justify-content:center;margin-bottom:0.75rem;">
+      <button class="tool-btn primary-btn" onclick="startHourglass()">▶ 開始</button>
+      <button class="tool-btn" onclick="pauseHourglass()">⏸ 暫停</button>
+      <button class="tool-btn" onclick="resetHourglass(60)">🔄 重置60秒</button>
+    </div>
+    <div style="display:flex;gap:0.4rem;align-items:center;padding-top:0.5rem;border-top:1px solid var(--border-subtle);">
+      <select id="timerCharSelect" style="flex:1;padding:0.3rem;font-size:0.8rem;">
+        <option value="zhonghui">鍾會</option>
+        <option value="xiahouhe">夏侯和</option>
+        <option value="dengai">鄧艾</option>
+        <option value="zhugezhan">諸葛瞻</option>
+        <option value="zhaotong">趙統</option>
+        <option value="jiangshu">蔣舒</option>
+      </select>
+      <button class="tool-btn danger-btn" style="font-size:0.78rem;padding:0.3rem 0.6rem;" onclick="overtimeBuyMinute()">
+        超時 -1聲望 (+60s)
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 浮動工具 2：0/1/2 戰場骰子投擲器 ==================== -->
+  <div id="diceWidget" class="floating-widget" style="left:auto;right:1.25rem;">
+    <div class="widget-header">
+      <h4>🎲 大機制 0/1/2 攻擊判定骰</h4>
+      <button class="mini-btn" onclick="toggleDiceWidget()">✕</button>
+    </div>
+    <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.5rem;">
+      消耗 3 黑糧攻擊距離 1（所在格或九宮鄰格）。攻擊力為幾投幾顆，幾個 <b>0</b> 造幾點傷，<b>0 個 0 保底 1 傷</b>！
+    </div>
+    <div style="display:flex;gap:0.4rem;align-items:center;justify-content:center;margin-bottom:0.5rem;">
+      <span>投擲顆數(攻擊力)：</span>
+      <input type="number" id="diceCountInput" min="1" max="15" value="3" style="width:60px;text-align:center;" />
+      <button class="tool-btn primary-btn" onclick="rollZeroOneTwoDice()">🎲 投擲</button>
+    </div>
+    <div style="display:flex;gap:0.3rem;justify-content:center;flex-wrap:wrap;margin-bottom:0.4rem;">
+      <button class="mini-btn" style="width:auto;padding:0 6px;" onclick="rollZeroOneTwoDice(2)">2顆</button>
+      <button class="mini-btn" style="width:auto;padding:0 6px;" onclick="rollZeroOneTwoDice(3)">3顆</button>
+      <button class="mini-btn" style="width:auto;padding:0 6px;" onclick="rollZeroOneTwoDice(4)">4顆</button>
+      <button class="mini-btn" style="width:auto;padding:0 6px;" onclick="rollZeroOneTwoDice(5)">5顆</button>
+      <button class="mini-btn" style="width:auto;padding:0 6px;" onclick="rollZeroOneTwoDice(6)">6顆</button>
+    </div>
+    <div id="diceTray" class="dice-tray"></div>
+    <div id="diceSummary" style="text-align:center;font-size:0.88rem;color:var(--text-main);">點擊上方按鈕投擲骰子</div>
+  </div>
+
+  <!-- ==================== 圖片放大檢視燈箱 ==================== -->
+  <div id="lightboxOverlay" class="lightbox-overlay" onclick="closeLightbox()">
+    <img id="lightboxImg" src="" alt="Preview" onclick="event.stopPropagation()" />
+    <div id="lightboxCaption" style="color:var(--gold-bright);font-weight:600;font-size:1rem;"></div>
+    <button class="tool-btn" onclick="closeLightbox()">關閉預覽 (ESC)</button>
+  </div>
+
+  <!-- ==================== 官方 10.27 帶本控時指南彈窗 ==================== -->
+  <div id="pacingModalOverlay" class="pacing-modal-overlay" onclick="if(event.target===this)togglePacingModal(false)">
+    <div class="pacing-modal-container">
+      <div class="pacing-modal-header">
+        <h3>⏱️ 官方 10.27 帶本控時建議 ＆ 節奏進度表</h3>
+        <button class="mini-btn" style="width:26px;height:26px;font-size:0.9rem;" onclick="togglePacingModal(false)">✕</button>
+      </div>
+      <div class="pacing-modal-body">
+        <div style="background:rgba(212,175,106,0.12);padding:0.75rem 1rem;border-radius:6px;border-left:3px solid var(--gold-bright);margin-bottom:1rem;">
+          <b>⏳ 作者直播標準控時提醒：</b>全本標準建議時長約 <b>4.5 ~ 5 小時</b>。帶本超時多發於「第二幕洮西」與「第四幕大機制長考」，請依照下表掌握各階段節奏。
+        </div>
+        <table class="pacing-table">
+          <thead>
+            <tr>
+              <th>劇本幕次階段</th>
+              <th>官方建議耗時</th>
+              <th>DM 控時避坑秘訣</th>
+            </tr>
+          </thead>
+          <tbody id="pacingTableBody"></tbody>
+        </table>
+        <div style="margin-top:1rem;display:flex;justify-content:flex-end;">
+          <button class="tool-btn primary-btn" onclick="togglePacingModal(false)">我已了解，返回帶本</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 玩家手機即時同步：房間碼 ＆ QR Code 分享彈窗 ==================== -->
+  <div id="shareModalOverlay" class="pacing-modal-overlay" onclick="if(event.target===this)toggleShareModal(false)">
+    <div class="pacing-modal-container" style="max-width:560px;">
+      <div class="pacing-modal-header">
+        <h3>📱 玩家手機即時計分板（跨裝置雲端同步）</h3>
+        <button class="mini-btn" style="width:26px;height:26px;font-size:0.9rem;" onclick="toggleShareModal(false)">✕</button>
+      </div>
+      <div class="pacing-modal-body">
+        <div class="share-status-row">
+          <div style="display:flex;align-items:center;gap:0.5rem;">
+            <span id="shareCloudDot" class="cloud-dot connecting"></span>
+            <span id="shareCloudStatusText" style="font-weight:700;font-size:0.86rem;">正在連線雲端同步房間...</span>
+          </div>
+          <button class="tool-btn" style="padding:0.2rem 0.55rem;font-size:0.74rem;" onclick="forcePushCloudState()">🔄 立即同步一次</button>
+        </div>
+
+        <div class="share-room-box">
+          <div>
+            <div style="font-size:0.74rem;color:var(--text-muted);">目前房間碼（玩家可掃碼或手動輸入此 4 碼）</div>
+            <div id="shareRoomCodeBig" class="share-room-code">----</div>
+          </div>
+          <div style="display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap;">
+            <input type="text" id="customRoomInput" placeholder="自訂房號" maxlength="10" style="width:92px;text-align:center;font-weight:700;letter-spacing:1px;" />
+            <button class="tool-btn" style="padding:0.3rem 0.55rem;font-size:0.76rem;" onclick="applyCustomRoomCode()">套用</button>
+            <button class="tool-btn" style="padding:0.3rem 0.55rem;font-size:0.76rem;" onclick="regenerateCloudRoom()">🎲 換房號</button>
+          </div>
+        </div>
+
+        <!-- 本地 file:// 開啟時可綁定 GitHub Pages 公開網址，讓本機播 BGM 同時雲端同步給手機 -->
+        <div id="localBaseUrlHint" style="display:none;background:rgba(212,175,106,0.1);border:1px solid var(--border-gold);border-radius:6px;padding:0.65rem 0.8rem;margin-bottom:0.85rem;font-size:0.78rem;">
+          <div style="color:var(--gold-bright);font-weight:700;margin-bottom:0.35rem;">💡 本機檔案模式（保留本地 BGM ＋ 同步至 GitHub 玩家頁）</div>
+          <div style="color:var(--text-muted);margin-bottom:0.45rem;">貼上您的 GitHub Pages 網址，即可在本機播放音樂的同時，自動產生手機可掃描的公開計分板 QR Code：</div>
+          <div style="display:flex;gap:0.4rem;">
+            <input type="url" id="publicBaseUrlInput" placeholder="例如：https://你的帳號.github.io/QiShan2" style="flex:1;font-size:0.78rem;" />
+            <button class="tool-btn primary-btn" style="padding:0.25rem 0.6rem;font-size:0.76rem;" onclick="savePublicBaseUrlFromUI()">儲存網址</button>
+          </div>
+        </div>
+
+        <div class="share-qr-section">
+          <div id="shareQrBox" class="share-qr-box">
+            <span style="color:#666;font-size:0.8rem;">QR Code 產生中...</span>
+          </div>
+          <div style="flex:1;min-width:210px;display:flex;flex-direction:column;gap:0.55rem;">
+            <div style="font-size:0.8rem;color:var(--text-main);line-height:1.5;">
+              1️⃣ 請玩家用手機相機掃描左側 QR Code。<br/>
+              2️⃣ 主持人點選「一幕 / 二幕 / 三幕 / 四幕」或調整聲望、怒氣、沙漏、說書地圖時，<b>所有玩家手機會即時自動更新</b>！
+            </div>
+            <div style="display:flex;gap:0.4rem;">
+              <input type="text" id="shareUrlInput" readonly style="flex:1;font-size:0.74rem;color:var(--gold-bright);" />
+              <button class="tool-btn primary-btn" style="padding:0.28rem 0.65rem;font-size:0.78rem;white-space:nowrap;" onclick="copyShareUrl()">📋 複製</button>
+            </div>
+            <div style="display:flex;gap:0.45rem;flex-wrap:wrap;margin-top:0.15rem;">
+              <button class="tool-btn" style="flex:1;font-size:0.78rem;" onclick="openPlayerScoreboard()">🖥️ 本機開新分頁預覽</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="sync.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1739 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>《祁山 Ⅱ：孤·臣》玩家手機戰況計分板</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    /* ==================== 玩家手機優先 (Mobile-First) 三國古典水墨與金石美學 ==================== */
+    body.player-screen {
+      background-color: #0b0a08;
+      background-image:
+        radial-gradient(ellipse 700px 400px at 15% 5%, rgba(167, 40, 40, 0.14) 0%, transparent 60%),
+        radial-gradient(ellipse 700px 450px at 85% 95%, rgba(216, 177, 104, 0.12) 0%, transparent 65%),
+        linear-gradient(180deg, rgba(11, 10, 8, 0.98) 0%, rgba(18, 16, 13, 0.96) 50%, rgba(11, 10, 8, 0.99) 100%);
+      background-attachment: fixed;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-size: 14px;
+      padding-bottom: 1.8rem;
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 頂部常駐緊湊導航列：黑檀木案台微光 */
+    .sb-header {
+      position: sticky;
+      top: 0;
+      z-index: 120;
+      background: linear-gradient(180deg, rgba(22, 19, 15, 0.98) 0%, rgba(14, 13, 10, 0.98) 100%);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-gold);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(243, 217, 155, 0.1);
+      padding: 0.45rem 0.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .sb-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .sb-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.48rem;
+    }
+
+    /* 朱砂漢印方印 */
+    .sb-seal {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, #a62828 0%, #681515 100%);
+      border: 1.5px solid var(--gold-bright);
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 900;
+      font-size: 0.88rem;
+      color: var(--gold-bright);
+      box-shadow: 
+        inset 0 0 3px rgba(0, 0, 0, 0.6),
+        0 2px 6px rgba(166, 40, 40, 0.6),
+        0 0 0 1px rgba(0, 0, 0, 0.4);
+      flex-shrink: 0;
+      letter-spacing: -1px;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+
+    .sb-title h1 {
+      font-family: var(--font-serif);
+      font-size: 0.98rem;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      line-height: 1.15;
+      background: linear-gradient(180deg, #fff7db 0%, #f3d99b 60%, #c4994e 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.85));
+    }
+
+    .sb-title p {
+      font-size: 0.66rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+      letter-spacing: 0.2px;
+    }
+
+    /* 即時沙漏與骰子膠囊：仿軍機錦囊符牌 */
+    .sb-live-widgets {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      margin-left: auto;
+    }
+
+    .sb-timer-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: linear-gradient(180deg, rgba(28, 24, 18, 0.95) 0%, rgba(14, 12, 9, 0.98) 100%);
+      border: 1px solid var(--border-gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 5px rgba(0, 0, 0, 0.4);
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+    }
+
+    .sb-timer-val {
+      font-size: 0.94rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-bright);
+      text-shadow: 0 0 8px rgba(216, 177, 104, 0.4);
+    }
+
+    .sb-timer-val.overtime {
+      color: #fc8181;
+      text-shadow: 0 0 10px rgba(229, 62, 62, 0.7);
+      animation: pulse 0.7s infinite;
+    }
+
+    .sb-dice-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.16) 0%, rgba(166, 40, 40, 0.16) 100%);
+      border: 1px solid var(--border-gold);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 5px rgba(0, 0, 0, 0.4);
+      padding: 0.18rem 0.52rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      max-width: 165px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* 四幕切換膠囊按鈕列：古典竹簡牙牌 */
+    .sb-mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.3rem;
+    }
+
+    .sb-mode-btn {
+      background: linear-gradient(180deg, rgba(32, 28, 23, 0.9) 0%, rgba(18, 16, 13, 0.95) 100%);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+      color: var(--text-muted);
+      border-radius: 5px;
+      padding: 0.32rem 0.2rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.18s;
+      letter-spacing: 0.3px;
+    }
+
+    .sb-mode-btn.active {
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.35) 0%, rgba(166, 40, 40, 0.35) 100%);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      box-shadow: 0 0 10px rgba(216, 177, 104, 0.3), inset 0 1px 0 rgba(255, 235, 175, 0.25);
+    }
+
+    /* 手機個人化工具列：置頂我的角色 ＆ 視圖切換 */
+    .sb-sub-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.35rem;
+      padding-top: 0.1rem;
+    }
+
+    .sb-sub-toolbar select {
+      flex: 1;
+      padding: 0.24rem 0.45rem;
+      font-size: 0.75rem;
+      background: rgba(14, 12, 10, 0.95);
+      border: 1px solid var(--border-gold);
+    }
+
+    .sb-mini-action {
+      background: linear-gradient(180deg, rgba(36, 31, 25, 0.9) 0%, rgba(22, 19, 15, 0.95) 100%);
+      border: 1px solid var(--border-gold);
+      color: var(--text-main);
+      padding: 0.24rem 0.52rem;
+      border-radius: 5px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .sb-mini-action.active {
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.28) 0%, rgba(166, 40, 40, 0.28) 100%);
+      border-color: var(--gold-bright);
+      color: var(--gold-bright);
+      box-shadow: 0 0 8px rgba(216, 177, 104, 0.3);
+    }
+
+    /* 主容器 */
+    .sb-main {
+      flex: 1;
+      padding: 0.6rem 0.65rem;
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* ==================== 成都五區佔領：手機超緊湊沙盤條 ==================== */
+    .sb-regions-banner {
+      background: linear-gradient(90deg, rgba(32, 27, 21, 0.98) 0%, rgba(20, 18, 14, 0.98) 100%);
+      border: 1.5px solid var(--gold-primary);
+      border-radius: 8px;
+      padding: 0.55rem 0.65rem;
+      margin-bottom: 0.6rem;
+      box-shadow: 
+        0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(243, 217, 155, 0.15);
+    }
+
+    .sb-regions-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-bottom: 0.45rem;
+    }
+
+    .sb-regions-title {
+      font-family: var(--font-serif);
+      font-size: 0.9rem;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      color: var(--gold-bright);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+    }
+
+    /* 手機上：主城區佔滿第一列，東南西北四門排成單列4格 */
+    .sb-regions-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.35rem;
+    }
+
+    .sb-region-tile {
+      background: rgba(12, 11, 9, 0.65);
+      border: 1px solid rgba(216, 177, 104, 0.25);
+      border-radius: 6px;
+      padding: 0.32rem 0.28rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 0.12rem;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .sb-region-tile.main-city {
+      grid-column: span 4;
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 0.4rem 0.75rem;
+      border: 1.5px solid var(--gold-bright);
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.25) 0%, rgba(166, 40, 40, 0.22) 100%);
+      box-shadow: 0 0 12px rgba(216, 177, 104, 0.25), inset 0 1px 0 rgba(255, 235, 175, 0.25);
+    }
+
+    @media (min-width: 720px) {
+      .sb-regions-grid {
+        grid-template-columns: 1.35fr repeat(4, 1fr);
+      }
+      .sb-region-tile.main-city {
+        grid-column: span 1;
+        flex-direction: column;
+        justify-content: center;
+      }
+    }
+
+    .sb-region-tile.occupied {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 8px rgba(216, 177, 104, 0.35);
+    }
+
+    .sb-region-name {
+      font-family: var(--font-serif);
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      line-height: 1.15;
+      letter-spacing: 0.3px;
+    }
+
+    .sb-region-reward {
+      font-size: 0.62rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+    }
+
+    .sb-region-owner {
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: #fff;
+      padding: 0.08rem 0.45rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      white-space: nowrap;
+    }
+
+    /* ==================== 六角色緊湊卡片網格：漢代木牘漆盒美學 ==================== */
+    .sb-char-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.55rem;
+    }
+
+    @media (min-width: 680px) {
+      .sb-char-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (min-width: 1024px) {
+      .sb-char-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .sb-char-card {
+      background: linear-gradient(180deg, rgba(32, 28, 23, 0.98) 0%, rgba(18, 16, 13, 0.99) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      overflow: hidden;
+      box-shadow: 
+        0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(243, 217, 155, 0.1);
+      display: flex;
+      flex-direction: column;
+      transition: all 0.2s ease;
+    }
+
+    .sb-char-card.pinned-me {
+      border: 2px solid var(--gold-bright);
+      box-shadow: 
+        0 0 18px rgba(243, 217, 155, 0.35),
+        0 4px 18px rgba(0, 0, 0, 0.6);
+    }
+
+    .sb-char-card.awakened-card {
+      border-color: var(--gold-bright);
+    }
+
+    .sb-card-top {
+      display: flex;
+      align-items: center;
+      gap: 0.52rem;
+      padding: 0.45rem 0.65rem;
+      background: linear-gradient(180deg, rgba(16, 14, 11, 0.6) 0%, rgba(10, 9, 7, 0.75) 100%);
+      border-bottom: 1px solid rgba(216, 177, 104, 0.2);
+    }
+
+    .sb-avatar {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      object-fit: cover;
+      object-position: center 20%;
+      border: 1.5px solid var(--gold-bright);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      flex-shrink: 0;
+    }
+
+    .sb-char-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .sb-char-name-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .sb-char-name {
+      font-family: var(--font-serif);
+      font-size: 1.05rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      line-height: 1.15;
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+    }
+
+    .sb-char-sub {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      margin-top: 1px;
+    }
+
+    .sb-score-badge {
+      margin-left: auto;
+      text-align: right;
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.22) 0%, rgba(166, 40, 40, 0.22) 100%);
+      border: 1px solid var(--gold-primary);
+      padding: 0.14rem 0.5rem;
+      border-radius: 5px;
+      flex-shrink: 0;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+    }
+
+    .sb-score-badge .lbl {
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      display: block;
+      line-height: 1.05;
+      font-weight: 600;
+    }
+
+    .sb-score-badge .val {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: #fff;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 0 6px rgba(243, 217, 155, 0.45);
+    }
+
+    /* 四維數值緊湊列：金印、赤焰、寒鐵、青璧 四象牌符 */
+    .sb-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.32rem;
+      padding: 0.42rem 0.6rem 0.32rem;
+    }
+
+    .sb-metric {
+      background: rgba(12, 11, 9, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 5px;
+      padding: 0.26rem 0.22rem;
+      text-align: center;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+    }
+
+    .sb-metric .m-label {
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      line-height: 1.1;
+      margin-bottom: 1px;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+
+    .sb-metric .m-value {
+      font-size: 1.08rem;
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.15;
+    }
+
+    .sb-metric.rep-box {
+      border-color: rgba(243, 217, 155, 0.4);
+      background: linear-gradient(180deg, rgba(216, 177, 104, 0.12) 0%, rgba(14, 12, 9, 0.6) 100%);
+    }
+    .sb-metric.rep-box .m-value { 
+      color: var(--gold-bright); 
+      text-shadow: 0 0 8px rgba(216, 177, 104, 0.4);
+    }
+
+    .sb-metric.rage-box {
+      border-color: rgba(229, 62, 62, 0.38);
+      background: linear-gradient(180deg, rgba(166, 40, 40, 0.14) 0%, rgba(14, 12, 9, 0.6) 100%);
+    }
+    .sb-metric.rage-box .m-value { 
+      color: #fca5a5; 
+      text-shadow: 0 0 8px rgba(229, 62, 62, 0.4);
+    }
+
+    .sb-metric.atk-box {
+      border-color: rgba(59, 130, 246, 0.35);
+      background: linear-gradient(180deg, rgba(36, 82, 136, 0.14) 0%, rgba(14, 12, 9, 0.6) 100%);
+    }
+    .sb-metric.atk-box .m-value { 
+      color: #93c5fd; 
+      text-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
+    }
+
+    .sb-metric.hp-box {
+      border-color: rgba(72, 187, 120, 0.35);
+      background: linear-gradient(180deg, rgba(39, 103, 73, 0.14) 0%, rgba(14, 12, 9, 0.6) 100%);
+    }
+    .sb-metric.hp-box .m-value { 
+      color: #a7f3d0; 
+      text-shadow: 0 0 8px rgba(72, 187, 120, 0.4);
+    }
+
+    /* 武將一 ＆ 武將二 緊湊雙格：三國符節令牌 */
+    .sb-generals-area {
+      padding: 0.18rem 0.6rem 0.48rem;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+    }
+
+    .sb-gen-box {
+      background: rgba(12, 11, 9, 0.45);
+      border: 1px solid rgba(216, 177, 104, 0.28);
+      border-radius: 5px;
+      padding: 0.28rem 0.42rem;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+    }
+
+    .sb-gen-box.empty {
+      border-style: dashed;
+      border-color: rgba(255, 255, 255, 0.08);
+      opacity: 0.5;
+    }
+
+    .sb-gen-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.63rem;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+      font-weight: 600;
+    }
+
+    .skill-circle {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.04rem 0.32rem;
+      border-radius: 999px;
+      font-size: 0.6rem;
+      font-weight: 800;
+    }
+    .skill-circle.ready {
+      background: rgba(39, 103, 73, 0.35);
+      color: #a7f3d0;
+      border: 1px solid rgba(72, 187, 120, 0.6);
+      box-shadow: 0 0 6px rgba(72, 187, 120, 0.3);
+    }
+    .skill-circle.used {
+      background: rgba(166, 40, 40, 0.3);
+      color: #fca5a5;
+      border: 1px solid rgba(229, 62, 62, 0.55);
+    }
+
+    .sb-gen-main {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.2rem;
+    }
+
+    .sb-gen-name {
+      font-family: var(--font-serif);
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--gold-bright);
+      white-space: nowrap;
+      letter-spacing: 0.2px;
+    }
+
+    .sb-gen-stats {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: #fff;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 六人同屏緊湊一覽總表（手機免捲動全覽）：仿古籍刻本表格 */
+    .sb-compact-table-wrap {
+      background: linear-gradient(180deg, rgba(30, 26, 21, 0.98) 0%, rgba(18, 16, 13, 0.99) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-bottom: 0.6rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+    }
+
+    .sb-compact-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.77rem;
+    }
+
+    .sb-compact-table th,
+    .sb-compact-table td {
+      padding: 0.42rem 0.3rem;
+      border-bottom: 1px solid var(--border-subtle);
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .sb-compact-table th {
+      background: linear-gradient(180deg, rgba(42, 35, 26, 0.95) 0%, rgba(26, 22, 17, 0.98) 100%);
+      color: var(--gold-bright);
+      font-family: var(--font-serif);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      border-bottom: 1px solid var(--border-gold);
+    }
+
+    .sb-compact-table tr.pinned-row td {
+      background: rgba(216, 177, 104, 0.16);
+    }
+
+    /* 解鎖微調按鈕隱藏控制 */
+    body.locked-mode .edit-only {
+      display: none !important;
+    }
+
+    /* ==================== 第二/三/四幕：聲望行動選號順位條（仿三國令折腰牌） ==================== */
+    .sb-turn-order-banner {
+      background: linear-gradient(90deg, rgba(42, 33, 20, 0.98) 0%, rgba(24, 20, 15, 0.98) 100%);
+      border: 1.5px solid var(--gold-primary);
+      border-radius: 8px;
+      padding: 0.5rem 0.6rem;
+      margin-bottom: 0.55rem;
+      box-shadow: 
+        0 4px 16px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(243, 217, 155, 0.15);
+    }
+
+    .sb-turn-order-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin-bottom: 0.38rem;
+      font-size: 0.76rem;
+    }
+
+    .sb-order-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.32rem;
+    }
+
+    @media (min-width: 640px) {
+      .sb-order-grid {
+        grid-template-columns: repeat(6, 1fr);
+      }
+    }
+
+    .sb-order-chip {
+      background: rgba(12, 11, 9, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 0.26rem 0.32rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.2rem;
+      font-size: 0.76rem;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5);
+      transition: all 0.18s;
+    }
+
+    .sb-order-chip.rank-1 {
+      border: 1.5px solid var(--gold-bright);
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.25) 0%, rgba(166, 40, 40, 0.2) 100%);
+      box-shadow: 0 0 10px rgba(216, 177, 104, 0.35);
+    }
+
+    .sb-order-chip.is-tied {
+      border-color: #f6ad55;
+      background: rgba(237, 137, 54, 0.15);
+    }
+
+    .sb-order-chip.is-me {
+      box-shadow: 0 0 0 2px var(--gold-bright), 0 0 12px rgba(243, 217, 155, 0.4);
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.32) 0%, rgba(166, 40, 40, 0.25) 100%);
+    }
+
+    .order-rank-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 0.06rem 0.38rem;
+      border-radius: 4px;
+      font-size: 0.66rem;
+      font-weight: 900;
+      background: linear-gradient(135deg, rgba(216, 177, 104, 0.28) 0%, rgba(166, 40, 40, 0.25) 100%);
+      color: var(--gold-bright);
+      border: 1px solid rgba(216, 177, 104, 0.55);
+      white-space: nowrap;
+    }
+
+    .order-rank-badge.tied {
+      background: linear-gradient(135deg, rgba(237, 137, 54, 0.3) 0%, rgba(197, 48, 48, 0.3) 100%);
+      color: #fbd38d;
+      border-color: rgba(237, 137, 54, 0.65);
+      box-shadow: 0 0 6px rgba(237, 137, 54, 0.35);
+    }
+
+    /* 手機跨裝置雲端房間連線條 */
+    .sb-cloud-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      background: linear-gradient(90deg, rgba(26, 22, 17, 0.96) 0%, rgba(18, 15, 12, 0.98) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 7px;
+      padding: 0.38rem 0.6rem;
+      margin-bottom: 0.5rem;
+      font-size: 0.74rem;
+    }
+
+    .sb-cloud-status {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .sb-cloud-form {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+
+    .sb-cloud-input {
+      width: 78px;
+      padding: 0.2rem 0.4rem !important;
+      font-size: 0.78rem !important;
+      text-align: center;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+  </style>
+</head>
+<body class="player-screen locked-mode">
+
+  <!-- ==================== 頂部手機緊湊控制列 ==================== -->
+  <header class="sb-header">
+    <div class="sb-top-row">
+      <div class="sb-title-wrap">
+        <div class="sb-seal">祁貳</div>
+        <div class="sb-title">
+          <h1>《祁山 Ⅱ》即時戰況板</h1>
+          <p id="sbStageSubtitle">與主持人系統即時同步中</p>
+        </div>
+      </div>
+
+      <!-- 即時沙漏與最新骰子結果 -->
+      <div class="sb-live-widgets">
+        <div class="sb-timer-pill" title="1分鐘思考沙漏">
+          <span>⏳</span>
+          <span id="sbTimerVal" class="sb-timer-val">01:00</span>
+        </div>
+
+        <div id="sbDicePill" class="sb-dice-pill" title="最新 0/1/2 戰場骰結果">
+          <span>🎲</span>
+          <strong id="sbDiceText" style="color:var(--gold-bright);">待投擲</strong>
+        </div>
+
+        <button id="lockToggleBtn" class="sb-mini-action" onclick="toggleEditLock()" title="切換唯讀或微調模式">🔒</button>
+      </div>
+    </div>
+
+    <!-- 手機個人化輔助列：排序方式（預設依聲望順位）＆ 標記我的角色 ＆ 視圖切換（僅於二/四幕顯示） -->
+    <div id="sbSubToolbar" class="sb-sub-toolbar" style="display:none;">
+      <select id="sortModeSelect" onchange="setSortMode(this.value)" title="選擇角色排序方式">
+        <option value="rep">⚡ 排序：依聲望高低 (行動選號順位)</option>
+        <option value="score">🏆 排序：依成都總分 (聲望×區域)</option>
+        <option value="pin_first">📌 排序：置頂我的角色＋聲望順</option>
+        <option value="default">📋 排序：固定角色順序</option>
+      </select>
+      <select id="pinCharSelect" onchange="setPinnedChar(this.value)" style="max-width:118px;" title="標記自己的角色">
+        <option value="">👤 標記我：無</option>
+        <option value="zhonghui">👤 我：鍾會</option>
+        <option value="xiahouhe">👤 我：夏侯和</option>
+        <option value="dengai">👤 我：鄧艾</option>
+        <option value="zhugezhan">👤 我：諸葛瞻</option>
+        <option value="zhaotong">👤 我：趙統</option>
+        <option value="jiangshu">👤 我：蔣舒</option>
+      </select>
+      <button id="layoutToggleBtn" class="sb-mini-action" onclick="toggleCompactLayout()">📊 同屏表</button>
+    </div>
+  </header>
+
+  <!-- ==================== 主體顯示區域 ==================== -->
+  <main class="sb-main">
+
+    <!-- 跨裝置雲端房間連線條（掃碼自動連線 / 支援手動輸入 4 碼房號） -->
+    <div id="sbCloudBar" class="sb-cloud-bar">
+      <div class="sb-cloud-status">
+        <span id="sbCloudDot" class="cloud-dot idle"></span>
+        <span id="sbCloudText">請輸入主持人 4 碼房間號連線同步</span>
+      </div>
+      <div class="sb-cloud-form">
+        <input id="sbRoomInput" type="text" class="sb-cloud-input" placeholder="4碼房號" maxlength="10" onkeydown="if(event.key==='Enter')connectPlayerCloudRoom()" />
+        <button class="sb-mini-action" onclick="connectPlayerCloudRoom()">連線</button>
+      </div>
+    </div>
+
+    <!-- 常駐：第二、三、四幕通用「聲望行動／選號順位條」（第一幕預設隱藏） -->
+    <div id="sbTurnOrderBanner" class="sb-turn-order-banner" style="display:none;">
+      <div class="sb-turn-order-head">
+        <span style="color:var(--gold-bright);font-weight:800;">⚡ 聲望行動／選號順位（由高至低 1～6 順）</span>
+        <span id="sbTurnTieHint" style="font-size:0.68rem;color:var(--text-muted);">依當前聲望即時排序</span>
+      </div>
+      <div id="sbTurnOrderGrid" class="sb-order-grid"></div>
+    </div>
+
+    <!-- 視圖 A：第四幕「成都之戰」＆ 第二幕「洮西之戰」（預設隱藏，由主持人切換） -->
+    <section id="sbView_whiteboard" style="display:none;">
+      <!-- 第二幕專屬公共任務橫幅（僅在第二幕模式顯示） -->
+      <div id="sbAct2Banner" class="sb-regions-banner" style="display:none;">
+        <div style="font-size:0.8rem;color:var(--gold-bright);font-weight:700;">
+          🌟 公共任務：每新增 1 個「一級軍營」，立即獲 1 張兵種卡！
+        </div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-top:2px;">
+          基礎休整：1兵1糧 ｜ 1級營：1糧 ｜ 2級營：1兵+1聲望 ｜ 3級營：2兵+2聲望+1兵法（各上限3座）
+        </div>
+      </div>
+
+      <!-- 第四幕專屬：成都五區佔領與可展開排行榜 -->
+      <div id="sbAct4RegionsBanner" class="sb-regions-banner">
+        <div class="sb-regions-header">
+          <span class="sb-regions-title">🏯 成都五區佔領現況（總分 ＝ 聲望 × 區域數）</span>
+          <span style="font-size:0.66rem;color:var(--text-muted);">
+            平手權重：<b id="sbTieOrderText" style="color:var(--gold-bright);">主城 ＞ 東-南-西-北</b>
+          </span>
+        </div>
+        <div id="sbRegionsGrid" class="sb-regions-grid"></div>
+
+        <!-- 可折疊：成都之主即時排行榜 -->
+        <details class="custom-details" style="margin-top:0.4rem;margin-bottom:0;background:rgba(0,0,0,0.35);">
+          <summary style="padding:0.35rem 0.6rem;font-size:0.76rem;">
+            <span>🏆 點擊展開：成都之主即時總分排行榜</span>
+          </summary>
+          <div class="details-body" style="padding:0.3rem 0.4rem;">
+            <table class="sb-compact-table">
+              <thead>
+                <tr>
+                  <th>名次</th>
+                  <th>角色</th>
+                  <th>聲望</th>
+                  <th>佔領區域</th>
+                  <th>總分</th>
+                </tr>
+              </thead>
+              <tbody id="sbStandingsBody"></tbody>
+            </table>
+          </div>
+        </details>
+      </div>
+
+      <!-- 模式 1：六人同屏一覽總表（點擊「📊 六人同屏表」時顯示，手機不需捲動即可看全場） -->
+      <div id="sbCompactTableWrap" class="sb-compact-table-wrap" style="display:none;">
+        <table class="sb-compact-table">
+          <thead id="sbCompactTableHead"></thead>
+          <tbody id="sbCompactTableBody"></tbody>
+        </table>
+      </div>
+
+      <!-- 模式 2：六大角色緊湊戰況卡片網格 -->
+      <div id="sbCharGrid" class="sb-char-grid"></div>
+    </section>
+
+    <!-- 視圖 B：第一幕「諸葛長牌（鬥十四）」計分板（預設顯示） -->
+    <section id="sbView_act1">
+      <div class="card gold-border" style="padding:0.65rem 0.7rem;">
+        <div class="card-title" style="font-size:0.92rem;margin-bottom:0.4rem;padding-bottom:0.3rem;">
+          <span>🀄 第一幕：諸葛長牌（鬥十四）積分榜</span>
+          <span class="badge badge-solo" style="font-size:0.66rem;">1名+5 ｜ 2~3名+4 ｜ 4~6名+3聲望</span>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text-muted);margin-bottom:0.5rem;line-height:1.45;">
+          吃牌＝紅點得分；碰牌＝<b>10分</b>；胡牌：R1 <b>+10</b> / R2 <b>+15</b> / R3 <b>+20</b>。<span class="warn-line">放胡者本輪 0 分！</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="sb-compact-table">
+            <thead>
+              <tr>
+                <th>名次</th>
+                <th>角色</th>
+                <th>R1</th>
+                <th>R2</th>
+                <th>R3</th>
+                <th>總分</th>
+                <th>聲望</th>
+              </tr>
+            </thead>
+            <tbody id="sbAct1TableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 視圖 C：第三幕「尋覓良將（聲望順位）」＆「白帝城托孤」說書同步沙盤 -->
+    <section id="sbView_act3map" style="display:none;">
+      <div class="card gold-border" style="padding:0.6rem 0.65rem;margin-bottom:0.55rem;">
+        <div class="card-title" style="font-size:0.88rem;margin-bottom:0.35rem;padding-bottom:0.25rem;">
+          <span>🎁 第三幕：尋覓良將 · 聲望行動順位表</span>
+          <span class="badge badge-solo" style="font-size:0.64rem;">驛站換特產卡：每次 -2 聲望</span>
+        </div>
+        <div style="font-size:0.7rem;color:var(--text-muted);margin-bottom:0.35rem;">
+          本幕按<b>聲望由高至低</b>選 1～6 號號碼牌決定行動順序（同聲望猜拳）。某區棄牌滿 5 張即結算親密度總和。
+        </div>
+        <table class="sb-compact-table">
+          <thead>
+            <tr>
+              <th>行動順位</th>
+              <th>角色</th>
+              <th>表面陣營</th>
+              <th>當前聲望</th>
+              <th class="edit-only">驛站微調</th>
+            </tr>
+          </thead>
+          <tbody id="sbAct3RepTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card gold-border" style="padding:0.65rem 0.7rem;">
+        <div class="card-title" style="font-size:0.88rem;margin-bottom:0.45rem;padding-bottom:0.3rem;">
+          <span id="sbStoryMapTitle">🗺️ 景元三年～四年伐蜀戰局沙盤推演</span>
+          <span class="badge badge-shu" style="font-size:0.65rem;">說書即時同步</span>
+        </div>
+        <div class="map-stage">
+          <img src="assets/pdf_imgs/img_22.jpg" alt="說書地圖" class="map-bg" />
+          <div id="sbToken_jiangwei" class="map-token token-shu">姜維</div>
+          <div id="sbToken_dengai" class="map-token token-wei hidden">鄧艾</div>
+          <div id="sbToken_zhonghui" class="map-token token-wei hidden">鍾會</div>
+          <div id="sbToken_zhugexu" class="map-token token-wei hidden">諸葛緒</div>
+          <div id="sbToken_fuqian" class="map-token token-shu hidden">傅僉</div>
+          <div id="sbToken_jiangshu" class="map-token token-shu hidden">蔣舒</div>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text-muted);text-align:center;margin-top:0.4rem;">
+          💡 請配合主持人現場說書演繹觀看棋子行軍路線
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="data.js"></script>
+  <script src="sync.js"></script>
+  <script>
+    (function () {
+      const DATA = window.QISHAN_DATA;
+      const STORAGE_KEY = "qishan2_dm_whiteboard_v1";
+      const LIVE_EVENT_KEY = "qishan2_live_event_v1";
+      const PIN_KEY = "qishan2_player_pinned_char";
+      const channel =
+        typeof BroadcastChannel !== "undefined"
+          ? new BroadcastChannel("qishan2_sync_channel")
+          : null;
+
+      let currentViewMode = "act1";
+      let isLocked = true;
+      let isCompactTable = false;
+      let sortMode = sessionStorage.getItem("qishan2_player_sort_mode") || "rep";
+      let pinnedCharId = sessionStorage.getItem(PIN_KEY) || "";
+      let cloudStateCache = null;
+
+      function getDefaultState() {
+        const chars = {};
+        DATA.characters.forEach((c) => {
+          chars[c.id] = {
+            reputation: 0,
+            rage: 0,
+            level: 1,
+            protagHp: 1,
+            extraAtk: 0,
+            woodenOxTokens: 0,
+            secondProtagHp: 0,
+            awakened: false,
+            chosenFaction: "未覺醒",
+            gen1Name: "",
+            gen1Atk: 0,
+            gen1Hp: 0,
+            gen1SkillUsed: false,
+            gen2Name: "",
+            gen2Atk: 0,
+            gen2Hp: 0,
+            gen2SkillUsed: false
+          };
+        });
+        return {
+          chars,
+          regions: { main: "", east: "", south: "", west: "", north: "" },
+          tieBreakerOrder: "東-南-西-北",
+          playerViewMode: "act1",
+          act1Scores: {
+            zhonghui: [0, 0, 0],
+            xiahouhe: [0, 0, 0],
+            dengai: [0, 0, 0],
+            zhugezhan: [0, 0, 0],
+            zhaotong: [0, 0, 0],
+            jiangshu: [0, 0, 0]
+          }
+        };
+      }
+
+      function getState() {
+        if (cloudStateCache) return cloudStateCache;
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? JSON.parse(raw) : getDefaultState();
+        } catch (e) {
+          return getDefaultState();
+        }
+      }
+
+      function saveState(st, pushCloud = true) {
+        cloudStateCache = st;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+          if (channel) channel.postMessage({ type: "WB_UPDATED" });
+        } catch (e) {}
+        if (pushCloud && window.QiShanCloudSync) {
+          window.QiShanCloudSync.publishState(st, true);
+        }
+      }
+
+      window.setSortMode = function (mode) {
+        sortMode = mode || "rep";
+        try {
+          sessionStorage.setItem("qishan2_player_sort_mode", sortMode);
+        } catch (e) {}
+        renderScoreboard();
+      };
+
+      window.setPinnedChar = function (charId) {
+        pinnedCharId = charId || "";
+        try {
+          sessionStorage.setItem(PIN_KEY, pinnedCharId);
+        } catch (e) {}
+        renderScoreboard();
+      };
+
+      window.toggleCompactLayout = function () {
+        isCompactTable = !isCompactTable;
+        const btn = document.getElementById("layoutToggleBtn");
+        const tblWrap = document.getElementById("sbCompactTableWrap");
+        const cardGrid = document.getElementById("sbCharGrid");
+        if (btn) {
+          btn.textContent = isCompactTable ? "🃏 詳細卡" : "📊 同屏表";
+          btn.classList.toggle("active", isCompactTable);
+        }
+        if (tblWrap) tblWrap.style.display = isCompactTable ? "block" : "none";
+        if (cardGrid) cardGrid.style.display = isCompactTable ? "none" : "grid";
+        renderScoreboard();
+      };
+
+      window.switchScoreboardView = function (mode) {
+        currentViewMode = mode || "act1";
+
+        const isWb = currentViewMode === "act4" || currentViewMode === "act2";
+        const hasTurnOrder =
+          currentViewMode === "act4" ||
+          currentViewMode === "act2" ||
+          currentViewMode === "act3map";
+        document.getElementById("sbView_whiteboard").style.display = isWb ? "block" : "none";
+        document.getElementById("sbSubToolbar").style.display = isWb ? "flex" : "none";
+        document.getElementById("sbTurnOrderBanner").style.display = hasTurnOrder ? "block" : "none";
+        document.getElementById("sbAct2Banner").style.display = currentViewMode === "act2" ? "block" : "none";
+        document.getElementById("sbAct4RegionsBanner").style.display = currentViewMode === "act4" ? "block" : "none";
+        document.getElementById("sbView_act1").style.display = currentViewMode === "act1" ? "block" : "none";
+        document.getElementById("sbView_act3map").style.display = currentViewMode === "act3map" ? "block" : "none";
+
+        const sub = document.getElementById("sbStageSubtitle");
+        if (sub) {
+          const titles = {
+            act1: "🀄 第一幕：諸葛長牌（鬥十四）積分榜",
+            act2: "⚔️ 第二幕：洮西之戰 · 依聲望確認行動選號順位",
+            act3map: "🎁 第三幕：尋覓良將（聲望選號順位）＆ 說書沙盤",
+            act4: "🔥 第四幕：成都之戰 · 依聲望確認選將與行動順位"
+          };
+          sub.textContent = titles[currentViewMode] || "";
+        }
+        renderScoreboard();
+      };
+
+      window.toggleEditLock = function () {
+        isLocked = !isLocked;
+        document.body.classList.toggle("locked-mode", isLocked);
+        const btn = document.getElementById("lockToggleBtn");
+        if (btn) {
+          btn.textContent = isLocked ? "🔒" : "🔓微調";
+          btn.classList.toggle("active", !isLocked);
+        }
+      };
+
+      window.quickAdjustOnBoard = function (charId, field, delta) {
+        if (isLocked) return;
+        const st = getState();
+        if (!st || !st.chars || !st.chars[charId]) return;
+        let next = (Number(st.chars[charId][field]) || 0) + Number(delta);
+        if (field === "level") next = Math.max(1, Math.min(6, next));
+        if (field === "rage" || field === "protagHp") next = Math.max(0, next);
+        st.chars[charId][field] = next;
+        saveState(st);
+        renderScoreboard();
+      };
+
+      function renderScoreboard() {
+        const st = getState();
+        if (!st || !st.chars) return;
+
+        // 1. 計算五區佔領與排名
+        const regionDefs = [
+          { key: "main", name: "👑 主城區", reward: "2兵+2糧", isMain: true },
+          { key: "east", name: "東門", reward: "2兵" },
+          { key: "west", name: "西門", reward: "2兵" },
+          { key: "south", name: "南門", reward: "2糧" },
+          { key: "north", name: "北門", reward: "2糧" }
+        ];
+
+        const regionCounts = {};
+        DATA.characters.forEach((c) => (regionCounts[c.id] = 0));
+        Object.values(st.regions || {}).forEach((ownerId) => {
+          if (ownerId && regionCounts[ownerId] !== undefined) regionCounts[ownerId]++;
+        });
+
+        const tieEl = document.getElementById("sbTieOrderText");
+        if (tieEl) tieEl.textContent = `主城 ＞ ${st.tieBreakerOrder || "東-南-西-北"}`;
+
+        const regionsGrid = document.getElementById("sbRegionsGrid");
+        if (regionsGrid) {
+          regionsGrid.innerHTML = regionDefs
+            .map((r) => {
+              const ownerId = st.regions?.[r.key] || "";
+              const ownerChar = DATA.characters.find((c) => c.id === ownerId);
+              return `
+              <div class="sb-region-tile ${r.isMain ? "main-city" : ""} ${ownerChar ? "occupied" : ""}">
+                <div>
+                  <span class="sb-region-name">${r.name}</span>
+                  <span class="sb-region-reward">(${r.reward})</span>
+                </div>
+                <div class="sb-region-owner" style="${
+                  ownerChar
+                    ? "background:rgba(212,175,106,0.25);color:var(--gold-bright);border:1px solid var(--gold-primary);"
+                    : "color:var(--text-muted);"
+                }">
+                  ${ownerChar ? `🚩${ownerChar.name}` : "無主"}
+                </div>
+              </div>
+            `;
+            })
+            .join("");
+        }
+
+        // 渲染可展開的總分排行榜
+        const standingsBody = document.getElementById("sbStandingsBody");
+        if (standingsBody) {
+          const orderMap = {
+            "東-南-西-北": ["main", "east", "south", "west", "north"],
+            "東-北-西-南": ["main", "east", "north", "west", "south"],
+            "南-西-北-東": ["main", "south", "west", "north", "east"],
+            "南-東-北-西": ["main", "south", "east", "north", "west"],
+            "西-北-東-南": ["main", "west", "north", "east", "south"],
+            "西-南-東-北": ["main", "west", "south", "east", "north"],
+            "北-東-南-西": ["main", "north", "east", "south", "west"],
+            "北-西-南-東": ["main", "north", "west", "south", "east"]
+          };
+          const priorityRegions = orderMap[st.tieBreakerOrder] || orderMap["東-南-西-北"];
+          const rShort = { main: "主", east: "東", south: "南", west: "西", north: "北" };
+
+          const rows = DATA.characters.map((c) => {
+            const ch = st.chars[c.id] || {};
+            const owned = Object.entries(st.regions || {})
+              .filter(([, owner]) => owner === c.id)
+              .map(([k]) => k);
+            const score = (ch.reputation || 0) * owned.length;
+            let tieWeight = 0;
+            priorityRegions.forEach((rk, idx) => {
+              if (owned.includes(rk)) tieWeight += Math.pow(10, 5 - idx);
+            });
+            return {
+              c,
+              rep: ch.reputation || 0,
+              ownedStr: owned.length ? `${owned.length}區(${owned.map((k) => rShort[k]).join("")})` : "0區",
+              score,
+              tieWeight
+            };
+          });
+
+          rows.sort((a, b) => b.score - a.score || b.tieWeight - a.tieWeight || b.rep - a.rep);
+          standingsBody.innerHTML = rows
+            .map(
+              (r, i) => `
+            <tr style="${i === 0 && r.score > 0 ? "background:rgba(212,175,106,0.16);font-weight:700;" : ""}">
+              <td>${i === 0 && r.score > 0 ? "👑1" : i + 1}</td>
+              <td style="color:var(--gold-bright);font-weight:700;">${r.c.name}</td>
+              <td>${r.rep}</td>
+              <td>${r.ownedStr}</td>
+              <td style="color:#fff;font-weight:900;">${r.score}</td>
+            </tr>
+          `
+            )
+            .join("");
+        }
+
+        // 1B. 計算「聲望行動／選號順位 (1~6順)」與同聲望猜拳提示
+        const repSorted = [...DATA.characters]
+          .map((c) => ({
+            char: c,
+            rep: Number(st.chars[c.id]?.reputation) || 0
+          }))
+          .sort((a, b) => b.rep - a.rep);
+
+        // 統計每個聲望值出現次數以標記「同分猜拳」并計算名次 (1~6順)
+        const repFreq = {};
+        repSorted.forEach((item) => {
+          repFreq[item.rep] = (repFreq[item.rep] || 0) + 1;
+        });
+
+        const repRankInfo = {}; // charId -> { orderNum, isTied, label }
+        let currentRank = 1;
+        repSorted.forEach((item, idx) => {
+          if (idx > 0 && item.rep < repSorted[idx - 1].rep) {
+            currentRank = idx + 1;
+          }
+          const isTied = repFreq[item.rep] > 1;
+          repRankInfo[item.char.id] = {
+            orderNum: idx + 1,
+            displayRank: currentRank,
+            isTied,
+            badgeText: isTied ? `🎲並列${currentRank}順` : `⚡第${idx + 1}順`
+          };
+        });
+
+        // 渲染頂部「聲望行動／選號順位條」
+        const turnOrderGrid = document.getElementById("sbTurnOrderGrid");
+        const turnTieHint = document.getElementById("sbTurnTieHint");
+        const hasAnyTie = Object.values(repFreq).some((cnt) => cnt > 1);
+        if (turnTieHint) {
+          turnTieHint.innerHTML = hasAnyTie
+            ? `<span style="color:#fbd38d;font-weight:700;">🎲 橘框代表同聲望，選號/行動請猜拳決定先後</span>`
+            : `<span>按聲望高→低選 1～6 號號碼牌</span>`;
+        }
+        if (turnOrderGrid) {
+          turnOrderGrid.innerHTML = repSorted
+            .map((item, idx) => {
+              const info = repRankInfo[item.char.id];
+              const isMe = item.char.id === pinnedCharId;
+              return `
+              <div class="sb-order-chip ${idx === 0 ? "rank-1" : ""} ${info.isTied ? "is-tied" : ""} ${isMe ? "is-me" : ""}">
+                <div>
+                  <span style="font-size:0.64rem;color:${info.isTied ? "#fbd38d" : "var(--gold-primary)"};font-weight:800;">
+                    ${info.isTied ? `🎲${info.displayRank}順` : `${idx + 1}順`}
+                  </span>
+                  <strong style="color:${isMe ? "var(--gold-bright)" : "#fff"};margin-left:2px;">${item.char.name}</strong>
+                </div>
+                <span style="color:var(--gold-bright);font-weight:900;font-variant-numeric:tabular-nums;">${item.rep}</span>
+              </div>
+            `;
+            })
+            .join("");
+        }
+
+        // 渲染第三幕「尋覓良將 · 聲望行動順位表」
+        const act3RepTbody = document.getElementById("sbAct3RepTableBody");
+        if (act3RepTbody) {
+          act3RepTbody.innerHTML = repSorted
+            .map((item) => {
+              const info = repRankInfo[item.char.id];
+              const isMe = item.char.id === pinnedCharId;
+              return `
+              <tr class="${isMe ? "pinned-row" : ""}">
+                <td>
+                  <span class="order-rank-badge ${info.isTied ? "tied" : ""}">${info.badgeText}</span>
+                </td>
+                <td style="font-weight:800;color:var(--gold-bright);">
+                  ${isMe ? "👤 " : ""}${item.char.name}
+                </td>
+                <td>
+                  <span class="badge ${item.char.surfaceFaction === "蜀漢" ? "badge-shu" : "badge-wei"}" style="font-size:0.64rem;padding:0.06rem 0.35rem;">
+                    ${item.char.surfaceFaction}
+                  </span>
+                </td>
+                <td style="font-weight:900;font-size:0.95rem;color:var(--gold-bright);">${item.rep}</td>
+                <td class="edit-only">
+                  <div style="display:flex;justify-content:center;gap:4px;">
+                    <button class="mini-btn" style="width:auto;padding:0 5px;" onclick="quickAdjustOnBoard('${item.char.id}','reputation',-2)">驛站-2</button>
+                    <button class="mini-btn" onclick="quickAdjustOnBoard('${item.char.id}','reputation',-1)">-</button>
+                    <button class="mini-btn" onclick="quickAdjustOnBoard('${item.char.id}','reputation',1)">+</button>
+                  </div>
+                </td>
+              </tr>
+            `;
+            })
+            .join("");
+        }
+
+        // 根據 sortMode 決定角色卡片與同屏表的排列順序（預設依聲望高低排序！）
+        const orderedChars = [...DATA.characters].sort((a, b) => {
+          const repA = Number(st.chars[a.id]?.reputation) || 0;
+          const repB = Number(st.chars[b.id]?.reputation) || 0;
+          const scoreA = repA * (regionCounts[a.id] || 0);
+          const scoreB = repB * (regionCounts[b.id] || 0);
+
+          if (sortMode === "pin_first") {
+            if (a.id === pinnedCharId) return -1;
+            if (b.id === pinnedCharId) return 1;
+            return repB - repA;
+          }
+          if (sortMode === "score") {
+            return scoreB - scoreA || repB - repA;
+          }
+          if (sortMode === "default") {
+            return 0;
+          }
+          // 預設 sortMode === "rep"：嚴格依聲望由高到低排序
+          return repB - repA;
+        });
+
+        const isAct2 = currentViewMode === "act2";
+
+        // 2A. 渲染六人同屏緊湊一覽表
+        const compactHead = document.getElementById("sbCompactTableHead");
+        const compactBody = document.getElementById("sbCompactTableBody");
+        if (compactHead && compactBody) {
+          compactHead.innerHTML = isAct2
+            ? `<tr><th>順位</th><th>角色</th><th>陣營</th><th>聲望</th><th>等級/攻</th><th>出兵</th></tr>`
+            : `<tr><th>順位</th><th>角色</th><th>聲望</th><th>怒氣</th><th>主攻/血</th><th>武將一/二</th><th>總分</th></tr>`;
+
+          compactBody.innerHTML = orderedChars
+            .map((c) => {
+              const ch = st.chars[c.id] || {};
+              const totalAtk = c.id === "zhugezhan" ? (ch.level || 1) + (ch.extraAtk || 0) : (ch.level || 1);
+              const regCount = regionCounts[c.id] || 0;
+              const finalScore = (ch.reputation || 0) * regCount;
+              const isPinned = c.id === pinnedCharId;
+              const rInfo = repRankInfo[c.id];
+
+              if (isAct2) {
+                return `
+                <tr class="${isPinned ? "pinned-row" : ""}">
+                  <td><span class="order-rank-badge ${rInfo.isTied ? "tied" : ""}">${rInfo.isTied ? `🎲${rInfo.displayRank}順` : `${rInfo.orderNum}順`}</span></td>
+                  <td style="font-weight:800;color:var(--gold-bright);white-space:nowrap;">${isPinned ? "👤" : ""}${c.name}</td>
+                  <td><span class="badge ${c.surfaceFaction === "蜀漢" ? "badge-shu" : "badge-wei"}" style="font-size:0.64rem;padding:0.06rem 0.32rem;">${c.surfaceFaction}</span></td>
+                  <td style="font-weight:900;color:var(--gold-bright);font-size:0.92rem;">${ch.reputation || 0}</td>
+                  <td style="color:#90cdf4;font-weight:700;">Lv.${ch.level || 1}(攻${totalAtk})</td>
+                  <td style="color:#9ae6b4;font-weight:700;">${ch.level || 1}支</td>
+                </tr>`;
+              }
+
+              const g1 = ch.gen1Name ? `${ch.gen1Name}(${ch.gen1Atk}/${ch.gen1Hp}${ch.gen1SkillUsed ? "●" : "○"})` : "-";
+              const g2 = ch.gen2Name ? `${ch.gen2Name}(${ch.gen2Atk}/${ch.gen2Hp}${ch.gen2SkillUsed ? "●" : "○"})` : "-";
+
+              return `
+              <tr class="${isPinned ? "pinned-row" : ""}">
+                <td><span class="order-rank-badge ${rInfo.isTied ? "tied" : ""}">${rInfo.isTied ? `🎲${rInfo.displayRank}順` : `${rInfo.orderNum}順`}</span></td>
+                <td style="font-weight:800;color:var(--gold-bright);white-space:nowrap;">
+                  ${isPinned ? "👤" : ""}${c.name}${ch.awakened ? "🔥" : ""}
+                </td>
+                <td style="font-weight:900;color:var(--gold-bright);font-size:0.92rem;">${ch.reputation || 0}</td>
+                <td style="font-weight:800;color:#feb2b2;">${ch.rage || 0}</td>
+                <td style="color:#90cdf4;font-weight:700;white-space:nowrap;">
+                  攻${totalAtk}/❤️${ch.protagHp ?? 1}
+                </td>
+                <td style="font-size:0.66rem;line-height:1.22;">
+                  <div>${g1}</div>
+                  <div>${g2}</div>
+                </td>
+                <td style="font-weight:900;color:#fff;white-space:nowrap;">${finalScore}<small style="color:var(--text-muted);">(${regCount}區)</small></td>
+              </tr>`;
+            })
+            .join("");
+        }
+
+        // 2B. 渲染六大角色緊湊戰況卡
+        const charGrid = document.getElementById("sbCharGrid");
+        if (charGrid) {
+          charGrid.innerHTML = orderedChars
+            .map((c) => {
+              const ch = st.chars[c.id] || {};
+              const totalAtk = c.id === "zhugezhan" ? (ch.level || 1) + (ch.extraAtk || 0) : (ch.level || 1);
+              const regCount = regionCounts[c.id] || 0;
+              const finalScore = (ch.reputation || 0) * regCount;
+              const isPinned = c.id === pinnedCharId;
+              const rInfo = repRankInfo[c.id];
+
+              let factionTag = "";
+              if (isAct2) {
+                factionTag = `<span class="badge ${c.surfaceFaction === "蜀漢" ? "badge-shu" : "badge-wei"}" style="font-size:0.64rem;padding:0.06rem 0.38rem;">${c.surfaceFaction}</span>`;
+              } else if (ch.awakened) {
+                factionTag = `<span class="badge badge-solo" style="font-size:0.64rem;padding:0.06rem 0.38rem;">🔥已覺醒：${
+                  ch.chosenFaction !== "未覺醒" ? ch.chosenFaction : "公開志向"
+                }</span>`;
+              } else {
+                const initCamp = ["zhonghui", "zhugezhan", "zhaotong"].includes(c.id) ? "鍾會陣營" : "司馬陣營";
+                factionTag = `<span class="badge badge-wei" style="font-size:0.64rem;padding:0.06rem 0.38rem;">${initCamp}</span>`;
+              }
+
+              return `
+              <div class="sb-char-card ${ch.awakened && !isAct2 ? "awakened-card" : ""} ${isPinned ? "pinned-me" : ""}">
+                <div class="sb-card-top">
+                  <img src="${c.poster}" alt="${c.name}" class="sb-avatar" />
+                  <div class="sb-char-meta">
+                    <div class="sb-char-name-row">
+                      <span class="order-rank-badge ${rInfo.isTied ? "tied" : ""}">${rInfo.badgeText}</span>
+                      <span class="sb-char-name">${isPinned ? "👤 " : ""}${c.name}</span>
+                      ${factionTag}
+                    </div>
+                    <div class="sb-char-sub">
+                      ${
+                        c.id === "zhugezhan"
+                          ? `【木牛流馬】指示物: <b>${ch.woodenOxTokens || 0}</b> ｜ 額外攻: <b>+${ch.extraAtk || 0}</b>`
+                          : c.id === "xiahouhe" && ch.awakened && !isAct2
+                          ? `🔥 第2支主角部隊：攻 <b>${ch.level || 1}</b> / 血 <b>${ch.secondProtagHp || 0}</b>`
+                          : `技能：【${c.skillName}】`
+                      }
+                    </div>
+                  </div>
+                  ${
+                    !isAct2
+                      ? `<div class="sb-score-badge">
+                          <span class="lbl">佔${regCount}區·總分</span>
+                          <span class="val">${finalScore}</span>
+                        </div>`
+                      : ""
+                  }
+                </div>
+
+                <!-- 四維核心數值 -->
+                <div class="sb-metrics-grid" style="${isAct2 ? "grid-template-columns: repeat(3, 1fr);" : ""}">
+                  <div class="sb-metric rep-box">
+                    <div class="m-label">🌟 聲望</div>
+                    <div class="m-value">${ch.reputation || 0}</div>
+                    <div class="edit-only" style="margin-top:2px;display:flex;justify-content:center;gap:3px;">
+                      <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','reputation',-1)">-</button>
+                      <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','reputation',1)">+</button>
+                    </div>
+                  </div>
+
+                  ${
+                    !isAct2
+                      ? `<div class="sb-metric rage-box">
+                          <div class="m-label">🔥 怒氣</div>
+                          <div class="m-value">${ch.rage || 0}</div>
+                          <div class="edit-only" style="margin-top:2px;display:flex;justify-content:center;gap:3px;">
+                            <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','rage',-1)">-</button>
+                            <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','rage',1)">+</button>
+                          </div>
+                        </div>`
+                      : ""
+                  }
+
+                  <div class="sb-metric atk-box">
+                    <div class="m-label">⚔️ 等級/攻</div>
+                    <div class="m-value">Lv${ch.level || 1}<small style="font-size:0.75rem;">(攻${totalAtk})</small></div>
+                    <div class="edit-only" style="margin-top:2px;display:flex;justify-content:center;gap:3px;">
+                      <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','level',-1)">-</button>
+                      <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','level',1)">+</button>
+                    </div>
+                  </div>
+
+                  <div class="sb-metric hp-box">
+                    <div class="m-label">${isAct2 ? "🚩 單次出兵" : "❤️ 主角血量"}</div>
+                    <div class="m-value">${isAct2 ? `${ch.level || 1}支` : `${ch.protagHp ?? 1}/${ch.level || 1}`}</div>
+                    ${
+                      !isAct2
+                        ? `<div class="edit-only" style="margin-top:2px;display:flex;justify-content:center;gap:3px;">
+                            <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','protagHp',-1)">-</button>
+                            <button class="mini-btn" onclick="quickAdjustOnBoard('${c.id}','protagHp',1)">+</button>
+                          </div>`
+                        : ""
+                    }
+                  </div>
+                </div>
+
+                <!-- 武將一與武將二（僅第四幕顯示） -->
+                ${
+                  !isAct2
+                    ? `<div class="sb-generals-area">
+                        <div class="sb-gen-box ${ch.gen1Name ? "" : "empty"}">
+                          <div class="sb-gen-header">
+                            <span>🛡️ 武將一</span>
+                            ${
+                              ch.gen1Name
+                                ? `<span class="skill-circle ${ch.gen1SkillUsed ? "used" : "ready"}">${
+                                    ch.gen1SkillUsed ? "●已用" : "○可用"
+                                  }</span>`
+                                : ""
+                            }
+                          </div>
+                          ${
+                            ch.gen1Name
+                              ? `<div class="sb-gen-main">
+                                  <span class="sb-gen-name">${ch.gen1Name}</span>
+                                  <span class="sb-gen-stats">⚔️${ch.gen1Atk} ❤️${ch.gen1Hp}</span>
+                                </div>`
+                              : `<div style="text-align:center;color:var(--text-muted);font-size:0.68rem;">未上場</div>`
+                          }
+                        </div>
+
+                        <div class="sb-gen-box ${ch.gen2Name ? "" : "empty"}">
+                          <div class="sb-gen-header">
+                            <span>🛡️ 武將二</span>
+                            ${
+                              ch.gen2Name
+                                ? `<span class="skill-circle ${ch.gen2SkillUsed ? "used" : "ready"}">${
+                                    ch.gen2SkillUsed ? "●已用" : "○可用"
+                                  }</span>`
+                                : ""
+                            }
+                          </div>
+                          ${
+                            ch.gen2Name
+                              ? `<div class="sb-gen-main">
+                                  <span class="sb-gen-name">${ch.gen2Name}</span>
+                                  <span class="sb-gen-stats">⚔️${ch.gen2Atk} ❤️${ch.gen2Hp}</span>
+                                </div>`
+                              : `<div style="text-align:center;color:var(--text-muted);font-size:0.68rem;">未上場</div>`
+                          }
+                        </div>
+                      </div>`
+                    : ""
+                }
+              </div>
+            `;
+            })
+            .join("");
+        }
+
+        // 3. 渲染第一幕鬥十四表格
+        const act1Tbody = document.getElementById("sbAct1TableBody");
+        if (act1Tbody && st.act1Scores) {
+          const list = DATA.characters.map((c) => {
+            const rounds = st.act1Scores[c.id] || [0, 0, 0];
+            const total = rounds[0] + rounds[1] + rounds[2];
+            return { char: c, rounds, total, repReward: 3 };
+          });
+          list.sort((a, b) => b.total - a.total);
+          const s0 = list[0].total, s1 = list[1].total, s2 = list[2].total, s3 = list[3].total;
+          list.forEach((item, idx) => {
+            if (idx === 0) item.repReward = 5;
+            else if (idx === 1) item.repReward = s1 === s0 ? 5 : 4;
+            else if (idx === 2) item.repReward = s2 === s0 ? 5 : s2 === s3 ? 3 : 4;
+            else item.repReward = 3;
+          });
+
+          act1Tbody.innerHTML = list
+            .map(
+              (item, idx) => `
+            <tr style="${idx === 0 && item.total > 0 ? "background:rgba(212,175,106,0.16);font-weight:700;" : ""}">
+              <td>${idx === 0 && item.total > 0 ? "🥇1" : idx + 1}</td>
+              <td style="color:var(--gold-bright);font-weight:700;">${item.char.name}</td>
+              <td>${item.rounds[0]}</td>
+              <td>${item.rounds[1]}</td>
+              <td>${item.rounds[2]}</td>
+              <td style="font-size:0.9rem;font-weight:900;color:#fff;">${item.total}</td>
+              <td style="color:var(--gold-bright);font-weight:800;">+${item.repReward}</td>
+            </tr>
+          `
+            )
+            .join("");
+        }
+      }
+
+      // 處理來自 DM 控場頁面的即時廣播事件
+      function handleLiveEvent(payload) {
+        if (!payload) return;
+        if (payload.type === "WB_UPDATED") {
+          cloudStateCache = null;
+          const st = getState();
+          if (st && st.playerViewMode && st.playerViewMode !== currentViewMode) {
+            switchScoreboardView(st.playerViewMode);
+          } else {
+            renderScoreboard();
+          }
+        } else if ((payload.type === "SWITCH_VIEW" || payload.type === "SWITCH_PLAYER_VIEW") && payload.mode) {
+          switchScoreboardView(payload.mode);
+        } else if (payload.type === "TIMER_SYNC") {
+          const el = document.getElementById("sbTimerVal");
+          if (el) {
+            el.textContent = payload.formatted || "01:00";
+            el.classList.toggle("overtime", Boolean(payload.overtime));
+          }
+        } else if (payload.type === "DICE_SYNC") {
+          const el = document.getElementById("sbDiceText");
+          if (el) {
+            el.innerHTML = `[${(payload.results || []).join(",")}] → <b style="color:#feb2b2;">${payload.finalDamage}傷</b>`;
+          }
+        } else if (payload.type === "STORY_STEP_SYNC") {
+          const stepIdx = Number(payload.stepIdx) || 0;
+          const stepData = DATA.storytellingSteps[stepIdx];
+          if (stepData) {
+            const titleEl = document.getElementById("sbStoryMapTitle");
+            if (titleEl) titleEl.textContent = `🗺️ ${stepData.title}`;
+            Object.entries(stepData.tokens).forEach(([key, cfg]) => {
+              const tEl = document.getElementById(`sbToken_${key}`);
+              if (tEl) {
+                tEl.style.left = `${cfg.x}%`;
+                tEl.style.top = `${cfg.y}%`;
+                tEl.textContent = cfg.label;
+                tEl.className = `map-token ${cfg.style} ${cfg.visible ? "" : "hidden"}`;
+              }
+            });
+          }
+        }
+      }
+
+      // 雲端同步狀態更新
+      function updatePlayerCloudBar(info) {
+        const dot = document.getElementById("sbCloudDot");
+        const txt = document.getElementById("sbCloudText");
+        const input = document.getElementById("sbRoomInput");
+        if (input && info && info.roomCode && document.activeElement !== input) {
+          input.value = info.roomCode;
+        }
+        if (dot && info) {
+          dot.className = `cloud-dot ${info.status || "idle"}`;
+        }
+        if (txt && info) {
+          if (info.status === "connected") {
+            const timeStr = info.lastSyncTs
+              ? ` · ${new Date(info.lastSyncTs).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`
+              : "";
+            txt.textContent = `已連線房間 ${info.roomCode}${timeStr}`;
+          } else if (info.status === "connecting") {
+            txt.textContent = info.detail || `連線房間 ${info.roomCode} 中...`;
+          } else if (info.roomCode) {
+            txt.textContent = info.detail || `房間 ${info.roomCode} 嘗試重連中...`;
+          } else {
+            txt.textContent = "請掃描主持人 QR Code 或輸入 4 碼房號";
+          }
+        }
+      }
+
+      function applyIncomingCloudState(remoteState) {
+        if (!remoteState || !remoteState.chars) return;
+        const def = getDefaultState();
+        const merged = {
+          ...def,
+          ...remoteState,
+          chars: { ...def.chars, ...(remoteState.chars || {}) },
+          regions: { ...def.regions, ...(remoteState.regions || {}) },
+          act1Scores: { ...def.act1Scores, ...(remoteState.act1Scores || {}) }
+        };
+        cloudStateCache = merged;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+        } catch (e) {}
+
+        if (typeof merged.storyStep === "number") {
+          handleLiveEvent({ type: "STORY_STEP_SYNC", stepIdx: merged.storyStep });
+        }
+        if (merged.playerViewMode && merged.playerViewMode !== currentViewMode) {
+          switchScoreboardView(merged.playerViewMode);
+        } else {
+          renderScoreboard();
+        }
+      }
+
+      function startPlayerCloudSync(customRoomCode) {
+        if (!window.QiShanCloudSync) return;
+        window.QiShanCloudSync.connect({
+          role: "player",
+          roomCode: customRoomCode || "",
+          onStatus: (info) => updatePlayerCloudBar(info),
+          onState: (remoteState) => applyIncomingCloudState(remoteState),
+          onEvent: (ev) => handleLiveEvent(ev)
+        });
+      }
+
+      window.connectPlayerCloudRoom = function () {
+        const input = document.getElementById("sbRoomInput");
+        if (!input) return;
+        const code = input.value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (code.length < 3) {
+          alert("請輸入主持人畫面上顯示的房間碼（至少 3 碼）");
+          return;
+        }
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("room", code);
+          window.history.replaceState({}, "", url.toString());
+        } catch (e) {}
+        startPlayerCloudSync(code);
+      };
+
+      if (channel) {
+        channel.onmessage = (ev) => handleLiveEvent(ev.data);
+      }
+
+      window.addEventListener("storage", (ev) => {
+        if (ev.key === STORAGE_KEY) {
+          cloudStateCache = null;
+          const st = getState();
+          if (st && st.playerViewMode && st.playerViewMode !== currentViewMode) {
+            switchScoreboardView(st.playerViewMode);
+          } else {
+            renderScoreboard();
+          }
+        } else if (ev.key === LIVE_EVENT_KEY && ev.newValue) {
+          try {
+            handleLiveEvent(JSON.parse(ev.newValue));
+          } catch (e) {}
+        }
+      });
+
+      document.addEventListener("DOMContentLoaded", () => {
+        const pinSel = document.getElementById("pinCharSelect");
+        if (pinSel && pinnedCharId) pinSel.value = pinnedCharId;
+        const sortSel = document.getElementById("sortModeSelect");
+        if (sortSel && sortMode) sortSel.value = sortMode;
+        const st = getState();
+        const initialMode = (st && st.playerViewMode) ? st.playerViewMode : "act1";
+        switchScoreboardView(initialMode);
+        handleLiveEvent({ type: "STORY_STEP_SYNC", stepIdx: (st && typeof st.storyStep === "number") ? st.storyStep : 0 });
+        startPlayerCloudSync();
+      });
+    })();
+  </script>
+</body>
+</html>
