@@ -3,6 +3,7 @@
 (function () {
   const ROOM_STORAGE_KEY = "qishan2_cloud_room_code_v1";
   const PUBLIC_BASE_URL_KEY = "qishan2_public_base_url_v1";
+  const DEFAULT_PUBLIC_BASE_URL = "https://chappelletai0309-ai.github.io/QiShan2";
   const TOPIC_PREFIX = "qishan2_guchen_live/v1";
 
   const BROKERS = [
@@ -95,9 +96,10 @@
 
     getSavedPublicBaseUrl() {
       try {
-        return (localStorage.getItem(PUBLIC_BASE_URL_KEY) || "").trim();
+        const saved = (localStorage.getItem(PUBLIC_BASE_URL_KEY) || "").trim();
+        return saved || DEFAULT_PUBLIC_BASE_URL;
       } catch (e) {
-        return "";
+        return DEFAULT_PUBLIC_BASE_URL;
       }
     }
 
